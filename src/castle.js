@@ -338,24 +338,12 @@ export function updateCastle(castle, effects, dt) {
       if (keys.has('d')) tx += 1;
       if (keys.has('w')) ty -= 1;
       if (keys.has('s')) ty += 1;
-    } else if (castle.orcs.length > 0) {
-      // Hold the line right next to the castle towers! Don't run way out!
-      let nearest = null;
-      let best = Infinity;
-      for (const o of castle.orcs) {
-        if (o.x > 360) continue; // Only engage enemies close to the castle!
-        const d = Math.hypot(o.x - s.x, o.y - s.y);
-        if (d < best) {
-          best = d;
-          nearest = o;
-        }
-      }
-      if (nearest && best > 26) {
-        tx = nearest.x - s.x;
-        ty = nearest.y - s.y;
-      } else if (s.x > 290) {
-        // March back to the castle defensive line!
-        tx = 220 - s.x;
+    } else {
+      // STRICTLY hold position right next to the castle towers — never advance!
+      const homeX = s.homeX ?? Math.min(255, s.x);
+      s.homeX = homeX;
+      if (Math.abs(s.x - homeX) > 4) {
+        tx = homeX - s.x;
       }
     }
 
