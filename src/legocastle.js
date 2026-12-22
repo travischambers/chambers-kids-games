@@ -103,8 +103,9 @@ export function resetLego(s) {
   s.blocks.set(`${mid + 1},${g - 1}`, 'darkgray');
   s.blocks.set(`${mid},${g - 2}`, 'throne');
 
-  // Spawn 200 green Orcs + crowned Orc King at his throne + 10 friendly Orcs on our side!
+  // EPIC BATTLE: 200 Orcs + Orc King vs 100 Knights + Crowned King + 15 Good Trolls + 6 Archers!
   s.units = [];
+  s.armyVersion = 2;
   const orcThroneCol = Math.min(cols - 3, mid + 8);
   s.blocks.set(`${orcThroneCol},${g - 1}`, 'darkgray');
   s.blocks.set(`${orcThroneCol},${g - 2}`, 'throne');
@@ -116,6 +117,15 @@ export function resetLego(s) {
   }
   for (let i = 0; i < 10; i++) {
     s.units.push(makeUnit('goodorc', Math.max(2, mid - 4 + (i % 5) * 0.9) * TILE, groundY - 22 - Math.floor(i / 5) * 24));
+  }
+  // HUGE Good Knight rescue legion!
+  for (let i = 0; i < 100; i++) {
+    const colOff = i % 10;
+    const rowOff = Math.floor(i / 10);
+    s.units.push(makeUnit('knight', Math.max(1, 0.8 + colOff * 0.55) * TILE, groundY - 22 - rowOff * 18));
+  }
+  for (let i = 0; i < 15; i++) {
+    s.units.push(makeUnit('goodtroll', (1.2 + (i % 5) * 0.9) * TILE, groundY - 14 - Math.floor(i / 5) * 24));
   }
 }
 
@@ -364,6 +374,21 @@ export function updateLego(s, effects, dt) {
   const groundY = s.groundRow * TILE - 22;
   const maxX = Math.max(300, window.innerWidth - 28);
   const keys = s.keys || new Set();
+
+  // One-time instant knight rescue charge so kids see the huge legion right away!
+  if (s.armyVersion !== 2) {
+    s.armyVersion = 2;
+    for (let i = 0; i < 80; i++) {
+      const colOff = i % 8;
+      const rowOff = Math.floor(i / 8);
+      s.units.push(makeUnit('knight', (1 + colOff * 0.6) * TILE, groundY - rowOff * 18));
+    }
+    for (let i = 0; i < 10; i++) {
+      s.units.push(makeUnit('goodtroll', (1.2 + (i % 5) * 0.8) * TILE, groundY - 14 - Math.floor(i / 5) * 24));
+    }
+    spawnBurst(effects, 3 * TILE, groundY - 30, '#38bdf8', 20);
+    audio.playWinner();
+  }
 
   // Automatic wave spawning turned OFF so the kids control spawning manually!
   s.waveTimer = null;
