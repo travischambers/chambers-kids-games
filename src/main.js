@@ -56,6 +56,15 @@ import {
   updateLions,
   renderLions,
 } from './lions.js';
+import {
+  createLegoState,
+  resetLego,
+  resizeLego,
+  setupLegoInput,
+  updateLego,
+  renderLego,
+  LEGO_PALETTE,
+} from './legocastle.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -69,7 +78,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'lions', // 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'lego', // 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -81,6 +90,7 @@ const state = {
   castle: null,
   builder: null,
   lions: null,
+  lego: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -410,6 +420,9 @@ function sizeCanvas() {
   if (state.lions) {
     resizeLions(state.lions);
   }
+  if (state.lego) {
+    resizeLego(state.lego);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -421,6 +434,13 @@ function resetExperiment() {
     window.speechSynthesis.cancel();
   }
   clearEffects(state.effects);
+  if (state.mode === 'lego') {
+    if (!state.lego) state.lego = createLegoState();
+    else resetLego(state.lego);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'lions') {
     if (!state.lions) state.lions = createLionsState();
     else resetLions(state.lions);
@@ -548,6 +568,7 @@ function init() {
   setupCastleInput(canvas, state);
   setupBuilderInput(canvas, state);
   setupLionsInput(canvas, state);
+  setupLegoInput(canvas, state);
 
   // Controls
   btnPause.addEventListener('click', () => {
@@ -572,6 +593,10 @@ function init() {
     if (state.mode === 'builder' && state.builder && key >= '0' && key <= '9') {
       const idx = key === '0' ? 9 : Number(key) - 1;
       if (idx >= 0 && idx < PALETTE.length) state.builder.selected = idx;
+    }
+    if (state.mode === 'lego' && state.lego && key >= '0' && key <= '9') {
+      const idx = key === '0' ? 9 : Number(key) - 1;
+      if (idx >= 0 && idx < LEGO_PALETTE.length) state.lego.selected = idx;
     }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'q', 'shift', 'enter'].includes(key)) {
       if (key.startsWith('arrow')) event.preventDefault();
@@ -627,7 +652,9 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'lions' && state.lions) {
+        if (state.mode === 'lego' && state.lego) {
+          updateLego(state.lego, state.effects, fixedDtSec);
+        } else if (state.mode === 'lions' && state.lions) {
           updateLions(state.lions, state.effects, fixedDtSec);
         } else if (state.mode === 'builder' && state.builder) {
           updateBuilder(state.builder, fixedDtSec);
@@ -655,7 +682,9 @@ function init() {
       }
     }
 
-    if (state.mode === 'lions' && state.lions) {
+    if (state.mode === 'lego' && state.lego) {
+      renderLego(ctx, viewWidth, viewHeight, state.box, state.lego, state.effects);
+    } else if (state.mode === 'lions' && state.lions) {
       renderLions(ctx, viewWidth, viewHeight, state.box, state.lions, state.effects);
     } else if (state.mode === 'builder' && state.builder) {
       renderBuilder(ctx, viewWidth, viewHeight, state.box, state.builder, state.effects);

@@ -1,0 +1,422 @@
+import { audio } from './audio.js';
+import { spawnBurst } from './effects.js';
+
+/**
+ * LEGO-style Castle Build & Battle!
+ * - Build a gray castle with studded LEGO bricks (click/drag).
+ * - Spawn Good Knights and Green Orcs right onto your creation and watch them battle!
+ * - Right-click or use Break tool to remove bricks.
+ */
+const TILE = 34;
+
+export const LEGO_PALETTE = [
+  { id: 'gray', name: 'Gray', color: '#94a3b8', top: '#cbd5e1', dark: '#475569' },
+  { id: 'darkgray', name: 'Stone', color: '#64748b', top: '#94a3b8', dark: '#334155' },
+  { id: 'wood', name: 'Wood', color: '#b45309', top: '#d97706', dark: '#78350f' },
+  { id: 'gold', name: 'Gold', color: '#eab308', top: '#fef08a', dark: '#854d0e' },
+  { id: 'green', name: 'Grass', color: '#16a34a', top: '#4ade80', dark: '#14532d' },
+  { id: 'pink', name: 'Pink', color: '#ff4fa3', top: '#ff99cc', dark: '#9e1359' },
+  { id: 'knight', name: '+Knight', color: '#38bdf8', top: '#bae6fd', dark: '#0369a1', spawn: 'knight' },
+  { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
+  { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
+  { id: 'erase', name: 'Break', color: '#1e293b', top: '#f87171', dark: '#0f172a', erase: true },
+];
+
+export function createLegoState() {
+  const s = {
+    blocks: new Map(),
+    units: [],
+    selected: 0,
+    drawing: false,
+    erasing: false,
+    hover: null,
+    groundRow: 0,
+  };
+  resetLego(s);
+  return s;
+}
+
+export function resetLego(s) {
+  s.blocks.clear();
+  s.units = [];
+  const cols = Math.ceil(window.innerWidth / TILE);
+  const rows = Math.ceil(window.innerHeight / TILE);
+  s.groundRow = Math.max(10, rows - 3);
+  const g = s.groundRow;
+  const mid = Math.floor(cols * 0.42);
+
+  // Green LEGO baseplate!
+  for (let c = 0; c <= cols; c++) {
+    s.blocks.set(`${c},${g}`, 'green');
+    for (let r = g + 1; r <= rows + 1; r++) {
+      s.blocks.set(`${c},${r}`, 'darkgray');
+    }
+  }
+
+  // Starter GRAY LEGO CASTLE with twin towers & battlements!
+  for (let c = mid - 5; c <= mid + 5; c++) {
+    for (let r = g - 4; r <= g - 1; r++) {
+      s.blocks.set(`${c},${r}`, 'gray');
+    }
+  }
+  // Open gate
+  for (let c = mid - 1; c <= mid + 1; c++) {
+    for (let r = g - 2; r <= g - 1; r++) {
+      s.blocks.delete(`${c},${r}`);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const tc = mid + side * 5;
+    for (let r = g - 8; r <= g - 1; r++) {
+      s.blocks.set(`${tc},${r}`, 'darkgray');
+      s.blocks.set(`${tc + side},${r}`, 'gray');
+    }
+    s.blocks.set(`${tc},${g - 9}`, 'gold');
+  }
+  for (let c = mid - 4; c <= mid + 4; c += 2) {
+    s.blocks.set(`${c},${g - 5}`, 'darkgray');
+  }
+
+  // Starter Good LEGO Knights & Green LEGO Orcs ready to battle!
+  const groundY = g * TILE;
+  for (let i = 0; i < 6; i++) {
+    s.units.push(makeUnit('knight', (mid - 2 + i * 1.1) * TILE, groundY - 22));
+  }
+  for (let i = 0; i < 5; i++) {
+    s.units.push(makeUnit('orc', (mid + 8 + i * 1.4) * TILE, groundY - 22));
+  }
+  s.units.push(makeUnit('troll', (mid + 12) * TILE, groundY - 36));
+}
+
+function makeUnit(team, x, y) {
+  const isTroll = team === 'troll';
+  return {
+    team: isTroll ? 'orc' : team, // 'knight' | 'orc'
+    isTroll,
+    x,
+    y,
+    hp: isTroll ? 190 : team === 'knight' ? 60 : 50,
+    maxHp: isTroll ? 190 : team === 'knight' ? 60 : 50,
+    dir: team === 'knight' ? 1 : -1,
+    cd: 0,
+    slash: 0,
+    hop: Math.random() * Math.PI * 2,
+  };
+}
+
+export function resizeLego(s) {
+  s.groundRow = Math.max(10, Math.ceil(window.innerHeight / TILE) - 3);
+}
+
+function getHotbarRect(width, height) {
+  const slotW = 60;
+  const gap = 6;
+  const totalW = LEGO_PALETTE.length * slotW + (LEGO_PALETTE.length - 1) * gap + 18;
+  return {
+    x: width * 0.5 - totalW * 0.5,
+    y: height - 68,
+    w: totalW,
+    h: 56,
+    slotW,
+    gap,
+  };
+}
+
+export function setupLegoInput(canvas, state) {
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function applyAt(s, pt, forceErase = false) {
+    const tool = LEGO_PALETTE[s.selected];
+    const col = Math.floor(pt.x / TILE);
+    const row = Math.floor(pt.y / TILE);
+    const key = `${col},${row}`;
+
+    if (tool.spawn && !forceErase) {
+      if (s.units.length < 48) {
+        s.units.push(makeUnit(tool.spawn, pt.x, Math.min(s.groundRow * TILE - 22, pt.y)));
+        spawnBurst(state.effects, pt.x, pt.y, tool.color, 8);
+        audio.playBounce(tool.spawn === 'knight' ? 540 : 300, 0, 'top');
+      }
+      return;
+    }
+
+    if (forceErase || tool.erase) {
+      if (s.blocks.has(key)) {
+        const old = s.blocks.get(key);
+        s.blocks.delete(key);
+        const def = LEGO_PALETTE.find((p) => p.id === old);
+        spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, def?.color || '#94a3b8', 7);
+        audio.playCrack(1);
+      }
+    } else if (s.blocks.get(key) !== tool.id) {
+      s.blocks.set(key, tool.id);
+      spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, tool.top, 4);
+      audio.playBounce(400 + s.selected * 30, 0, 'top');
+    }
+  }
+
+  function onDown(e) {
+    if (state.mode !== 'lego' || !state.lego) return;
+    audio.unlock();
+    const s = state.lego;
+    const pt = getPos(e);
+
+    const hb = getHotbarRect(window.innerWidth, window.innerHeight);
+    if (pt.x >= hb.x && pt.x <= hb.x + hb.w && pt.y >= hb.y && pt.y <= hb.y + hb.h) {
+      const idx = Math.floor((pt.x - (hb.x + 9)) / (hb.slotW + hb.gap));
+      if (idx >= 0 && idx < LEGO_PALETTE.length) {
+        s.selected = idx;
+        audio.playBounce(500, 0, 'top');
+      }
+      return;
+    }
+
+    e.preventDefault();
+    s.drawing = !LEGO_PALETTE[s.selected].spawn;
+    s.erasing = e.button === 2;
+    applyAt(s, pt, s.erasing);
+  }
+
+  function onMove(e) {
+    if (state.mode !== 'lego' || !state.lego) return;
+    const s = state.lego;
+    const pt = getPos(e);
+    s.hover = { col: Math.floor(pt.x / TILE), row: Math.floor(pt.y / TILE) };
+    if (s.drawing) {
+      const hb = getHotbarRect(window.innerWidth, window.innerHeight);
+      if (pt.y < hb.y - 4) applyAt(s, pt, s.erasing);
+    }
+  }
+
+  function onUp() {
+    if (state.lego) {
+      state.lego.drawing = false;
+      state.lego.erasing = false;
+    }
+  }
+
+  function onCtx(e) {
+    if (state.mode === 'lego') e.preventDefault();
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('contextmenu', onCtx);
+}
+
+export function updateLego(s, effects, dt) {
+  const groundY = s.groundRow * TILE - 22;
+  const maxX = Math.max(300, window.innerWidth - 28);
+
+  for (let i = s.units.length - 1; i >= 0; i--) {
+    const u = s.units[i];
+    if (!u) continue;
+    u.hop += dt * 7;
+    if (u.cd > 0) u.cd -= dt;
+    if (u.slash > 0) u.slash = Math.max(0, u.slash - dt * 3.5);
+    u.y += (groundY - u.y) * Math.min(1, dt * 8);
+
+    // Find closest enemy
+    let targetIdx = -1;
+    let best = Infinity;
+    for (let j = 0; j < s.units.length; j++) {
+      const other = s.units[j];
+      if (other.team === u.team) continue;
+      const d = Math.abs(other.x - u.x);
+      if (d < best) {
+        best = d;
+        targetIdx = j;
+      }
+    }
+
+    if (targetIdx !== -1) {
+      const target = s.units[targetIdx];
+      const dx = target.x - u.x;
+      u.dir = dx >= 0 ? 1 : -1;
+      if (best > 28) {
+        u.x += u.dir * (u.team === 'knight' ? 78 : 70) * dt;
+      } else if (u.cd <= 0) {
+        u.cd = 0.55;
+        u.slash = 1;
+        target.hp -= 16;
+        spawnBurst(effects, target.x, target.y - 6, u.team === 'knight' ? '#fde047' : '#4ade80', 6);
+        if (target.hp <= 0) {
+          spawnBurst(effects, target.x, target.y, target.team === 'knight' ? '#38bdf8' : '#22c55e', 14);
+          audio.playCrack(1);
+          s.units.splice(targetIdx, 1);
+          if (targetIdx < i) i--;
+        }
+      }
+    }
+    u.x = Math.max(28, Math.min(maxX, u.x));
+  }
+}
+
+export function renderLego(ctx, width, height, box, s, effects) {
+  // Crisp bright sky backdrop
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, '#1e3a5f');
+  sky.addColorStop(0.55, '#3b82f6');
+  sky.addColorStop(1, '#93c5fd');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle LEGO grid
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x < width; x += TILE) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
+  for (let y = 0; y < height; y += TILE) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
+  ctx.stroke();
+
+  // Studded LEGO bricks
+  for (const [key, id] of s.blocks.entries()) {
+    const [cs, rs] = key.split(',');
+    const def = LEGO_PALETTE.find((p) => p.id === id);
+    if (!def) continue;
+    drawLegoBrick(ctx, Number(cs) * TILE, Number(rs) * TILE, TILE, def);
+  }
+
+  // Hover outline
+  if (s.hover && !LEGO_PALETTE[s.selected].spawn) {
+    ctx.strokeStyle = LEGO_PALETTE[s.selected].erase ? '#ef4444' : '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(s.hover.col * TILE + 1, s.hover.row * TILE + 1, TILE - 2, TILE - 2);
+  }
+
+  // LEGO minifig Knights & Orcs battling!
+  for (const u of s.units) {
+    drawLegoUnit(ctx, u);
+  }
+
+  // Particles
+  for (let i = 0; i < effects.particles.length; i++) {
+    const pt = effects.particles[i];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.duration);
+    ctx.fillStyle = pt.color || '#fef08a';
+    ctx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
+    ctx.restore();
+  }
+
+  // Hotbar
+  const hb = getHotbarRect(width, height);
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(hb.x, hb.y, hb.w, hb.h, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  LEGO_PALETTE.forEach((def, idx) => {
+    const sx = hb.x + 9 + idx * (hb.slotW + hb.gap);
+    const sy = hb.y + 6;
+    const isSel = idx === s.selected;
+    ctx.fillStyle = isSel ? 'rgba(254, 240, 138, 0.25)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = isSel ? '#fef08a' : 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = isSel ? 2.5 : 1.2;
+    ctx.beginPath();
+    ctx.roundRect(sx, sy, hb.slotW, hb.h - 12, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    if (def.erase) {
+      ctx.font = '800 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f87171';
+      ctx.fillText('✕', sx + hb.slotW * 0.5, sy + 16);
+    } else if (def.spawn) {
+      ctx.font = '800 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.spawn === 'knight' ? '🛡' : def.spawn === 'troll' ? '👾' : '👹', sx + hb.slotW * 0.5, sy + 15);
+    } else {
+      drawLegoBrick(ctx, sx + hb.slotW * 0.5 - 11, sy + 5, 22, def);
+    }
+
+    ctx.font = '700 10px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = isSel ? '#fef08a' : 'rgba(255, 255, 255, 0.8)';
+    ctx.fillText(def.name, sx + hb.slotW * 0.5, sy + hb.h - 14);
+  });
+  ctx.restore();
+}
+
+function drawLegoBrick(ctx, x, y, size, def) {
+  ctx.save();
+  ctx.fillStyle = def.color;
+  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = def.top;
+  ctx.fillRect(x, y, size, Math.max(4, size * 0.18));
+  ctx.fillStyle = def.dark;
+  ctx.fillRect(x, y + size - Math.max(4, size * 0.15), size, Math.max(4, size * 0.15));
+
+  // Classic LEGO studs on top!
+  ctx.fillStyle = def.top;
+  const studR = Math.max(2, size * 0.1);
+  ctx.beginPath();
+  ctx.arc(x + size * 0.28, y + size * 0.36, studR, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.72, y + size * 0.36, studR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+  ctx.restore();
+}
+
+function drawLegoUnit(ctx, u) {
+  ctx.save();
+  const hop = Math.abs(Math.sin(u.hop)) * 3;
+  ctx.translate(u.x, u.y - hop - (u.isTroll ? 14 : 0));
+  ctx.scale(u.dir * (u.isTroll ? 1.85 : 1), u.isTroll ? 1.85 : 1);
+
+  if (u.slash > 0.1) {
+    ctx.strokeStyle = u.team === 'knight' ? '#fef08a' : '#86efac';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(10, -4, 16, -0.8, 0.8);
+    ctx.stroke();
+  }
+
+  // Minifig legs
+  ctx.fillStyle = u.team === 'knight' ? '#1e3a8a' : '#052e16';
+  ctx.fillRect(-7, 8, 5, 13);
+  ctx.fillRect(2, 8, 5, 13);
+
+  // Minifig torso
+  ctx.fillStyle = u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(-9, -6, 18, 15);
+  ctx.strokeRect(-9, -6, 18, 15);
+
+  // Minifig head (yellow for knight, green for orc, purple for troll!)
+  ctx.fillStyle = u.isTroll ? '#a78bfa' : u.team === 'knight' ? '#fde047' : '#4ade80';
+  ctx.beginPath();
+  ctx.roundRect(-7, -20, 14, 13, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Sword / Axe
+  ctx.fillStyle = u.team === 'knight' ? '#e2e8f0' : '#78350f';
+  ctx.fillRect(9, -14, 4, 18);
+
+  // Mini HP bar
+  const ratio = Math.max(0, u.hp / u.maxHp);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(-10, -28, 20, 3.5);
+  ctx.fillStyle = u.team === 'knight' ? '#38bdf8' : '#ef4444';
+  ctx.fillRect(-10, -28, 20 * ratio, 3.5);
+
+  ctx.restore();
+}
