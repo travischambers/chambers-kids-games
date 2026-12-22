@@ -22,7 +22,8 @@ export function createCastleState(box) {
     keys: new Set(),
     spawnTimer: 0.4,
     archerTimer: 0,
-    reinforceTimer: 2.2,
+    reinforceTimer: 0.3,
+    chargeTimer: 2.0,
     gameOver: false,
   };
   resetCastle(castle);
@@ -105,7 +106,7 @@ function spawnOrc(castle, startX = null, forceType = null) {
   const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.04 ? 'demon' : roll < 0.34 ? 'troll' : roll < 0.62 ? 'black' : roll < 0.74 ? 'boss' : 'orc');
+  const kind = forceType || (roll < 0.05 ? 'demon' : roll < 0.50 ? 'troll' : roll < 0.75 ? 'black' : roll < 0.85 ? 'boss' : 'orc');
   const isDemon = kind === 'demon';
   const isTroll = kind === 'troll';
   const isBlack = kind === 'black';
@@ -324,6 +325,20 @@ export function updateCastle(castle, effects, dt) {
     }
   }
 
+  // Every 3.5s, send a coordinated squad of EXACTLY 10 golden knights charging out!
+  castle.chargeTimer = (castle.chargeTimer ?? 2.5) - dt;
+  if (castle.chargeTimer <= 0 && castle.orcs.length > 0) {
+    castle.chargeTimer = 3.5;
+    let sent = 0;
+    for (let i = castle.soldiers.length - 1; i >= 0 && sent < 10; i--) {
+      const unit = castle.soldiers[i];
+      if (!unit.hero && !unit.charging) {
+        unit.charging = true;
+        sent++;
+      }
+    }
+  }
+
   // Update defending soldiers & 2 controllable Hero Knights
   for (let i = castle.soldiers.length - 1; i >= 0; i--) {
     const s = castle.soldiers[i];
@@ -344,6 +359,21 @@ export function updateCastle(castle, effects, dt) {
       if (keys.has('d')) tx += 1;
       if (keys.has('w')) ty -= 1;
       if (keys.has('s')) ty += 1;
+    } else if (s.charging && castle.orcs.length > 0) {
+      // 10-knight charge squad rushes straight at the nearest orc or troll!
+      let nearest = null;
+      let best = Infinity;
+      for (const o of castle.orcs) {
+        const d = Math.hypot(o.x - s.x, o.y - s.y);
+        if (d < best) {
+          best = d;
+          nearest = o;
+        }
+      }
+      if (nearest && best > 24) {
+        tx = nearest.x - s.x;
+        ty = nearest.y - s.y;
+      }
     } else {
       // STRICTLY hold position right next to the castle towers — never advance!
       const homeX = s.homeX ?? Math.min(255, s.x);
