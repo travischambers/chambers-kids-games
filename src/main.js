@@ -73,6 +73,14 @@ import {
   updateCoaster,
   renderCoaster,
 } from './coaster.js';
+import {
+  createMotoState,
+  resetMoto,
+  resizeMoto,
+  setupMotoInput,
+  updateMoto,
+  renderMoto,
+} from './moto.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -86,7 +94,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'lego', // 'coaster' | 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'moto', // 'moto' | 'coaster' | 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -100,6 +108,7 @@ const state = {
   lions: null,
   lego: null,
   coaster: null,
+  moto: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -435,6 +444,9 @@ function sizeCanvas() {
   if (state.coaster) {
     resizeCoaster(state.coaster, newBox);
   }
+  if (state.moto) {
+    resizeMoto(state.moto, newBox);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -446,6 +458,13 @@ function resetExperiment() {
     window.speechSynthesis.cancel();
   }
   clearEffects(state.effects);
+  if (state.mode === 'moto') {
+    if (!state.moto) state.moto = createMotoState(state.box);
+    else resetMoto(state.moto, state.box);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'coaster') {
     if (!state.coaster) state.coaster = createCoasterState(state.box);
     else resetCoaster(state.coaster, state.box);
@@ -590,6 +609,7 @@ function init() {
   setupLionsInput(canvas, state);
   setupLegoInput(canvas, state);
   setupCoasterInput(canvas, state);
+  setupMotoInput(canvas, state);
 
   // Controls
   btnPause.addEventListener('click', () => {
@@ -629,6 +649,7 @@ function init() {
       if (state.lions) state.lions.keys.add(key);
       if (state.lego) state.lego.keys.add(key);
       if (state.coaster) state.coaster.keys.add(key);
+      if (state.moto) state.moto.keys.add(key);
     }
 
     if (event.code === 'Space') {
@@ -655,6 +676,7 @@ function init() {
     if (state.lions) state.lions.keys.delete(key);
     if (state.lego) state.lego.keys.delete(key);
     if (state.coaster) state.coaster.keys.delete(key);
+    if (state.moto) state.moto.keys.delete(key);
   });
 
   // Responsive resizing
@@ -678,7 +700,9 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'coaster' && state.coaster) {
+        if (state.mode === 'moto' && state.moto) {
+          updateMoto(state.moto, state.effects, fixedDtSec);
+        } else if (state.mode === 'coaster' && state.coaster) {
           updateCoaster(state.coaster, state.effects, fixedDtSec);
         } else if (state.mode === 'lego' && state.lego) {
           updateLego(state.lego, state.effects, fixedDtSec);
@@ -710,7 +734,9 @@ function init() {
       }
     }
 
-    if (state.mode === 'coaster' && state.coaster) {
+    if (state.mode === 'moto' && state.moto) {
+      renderMoto(ctx, viewWidth, viewHeight, state.box, state.moto, state.effects);
+    } else if (state.mode === 'coaster' && state.coaster) {
       renderCoaster(ctx, viewWidth, viewHeight, state.box, state.coaster, state.effects);
     } else if (state.mode === 'lego' && state.lego) {
       renderLego(ctx, viewWidth, viewHeight, state.box, state.lego, state.effects);
