@@ -55,3 +55,4 @@
 | 51 | `Strict Tower Guard Wall` | Strictly hold position next to towers — don't run forward to fight | Locked all AI defending soldiers and the Titan Paladin to stand firm right beside the castle towers, slashing only enemies that reach the wall! |
 | 52 | `Golden Armor Shield Wall` | Knights in golden armor lined up neatly in front | Upgraded all knights to gleaming golden royal armor with golden helmets and crest shields, and lined up every new reinforcement neatly in front formation! |
 | 53 | `10-Knight Charges & Troll Horde` | Only send 10 knights to charge at a time + more trolls | Every 3.5 seconds, a squad of 10 golden knights charges out while the rest hold the castle wall; boosted troll spawn rate to 50% of waves! |
+| 54 | `Arrow Demons` | Add arrow-shooting demons that can kill our guys | Added horned crimson-bow Arrow Demons who stop at range and fire glowing red fire-arrows at the golden knights! |
