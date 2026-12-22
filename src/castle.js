@@ -35,6 +35,7 @@ export function resetCastle(castle) {
   castle.rect = { x: 0, y: 0, w, h };
   castle.hp = 100;
   castle.maxHp = 100;
+  castle.heroLives = 3;
   castle.wave = 1;
   castle.kills = 0;
   castle.orcs = [];
@@ -53,11 +54,12 @@ export function resetCastle(castle) {
     { id: 'g3', hero: false, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
   ];
 
-  // Start with a lively wave of orcs & one giant troll marching in!
+  // Start with a 10-orc army wave + giant troll marching in!
   for (let i = 0; i < 8; i++) {
-    spawnOrc(castle, w - 20 - i * 44);
+    spawnOrc(castle, w - 20 - i * 36);
   }
-  spawnOrc(castle, w - 30, 'troll');
+  spawnOrc(castle, w - 30, 'black');
+  spawnOrc(castle, w - 80, 'troll');
 }
 
 export function resizeCastle(castle) {
@@ -66,25 +68,27 @@ export function resizeCastle(castle) {
 
 function spawnOrc(castle, startX = null, forceType = null) {
   const { w, h } = castle.rect;
-  const x = startX ?? (w + 24);
+  const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.16 ? 'troll' : roll < 0.3 ? 'boss' : 'orc');
+  const kind = forceType || (roll < 0.14 ? 'troll' : roll < 0.42 ? 'black' : roll < 0.56 ? 'boss' : 'orc');
   const isTroll = kind === 'troll';
+  const isBlack = kind === 'black';
   const isBoss = kind === 'boss';
   castle.orcs.push({
     x,
     y,
     vx: 0,
     vy: 0,
-    hp: isTroll ? 105 + castle.wave * 18 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    maxHp: isTroll ? 105 + castle.wave * 18 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    speed: isTroll ? 38 : isBoss ? 48 : 68 + Math.random() * 28 + Math.min(30, castle.wave * 4),
-    size: isTroll ? 2.15 : isBoss ? 1.48 : 1.0,
+    hp: isTroll ? 105 + castle.wave * 18 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    maxHp: isTroll ? 105 + castle.wave * 18 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    speed: isTroll ? 38 : isBlack ? 82 + Math.random() * 20 : isBoss ? 48 : 68 + Math.random() * 28 + Math.min(30, castle.wave * 4),
+    size: isTroll ? 2.15 : isBlack ? 1.25 : isBoss ? 1.48 : 1.0,
     wobble: Math.random() * Math.PI * 2,
     hitCd: 0,
     isBoss,
     isTroll,
+    isBlack,
   });
 }
 
@@ -195,23 +199,25 @@ export function updateCastle(castle, effects, dt) {
 
   if (castle.gameOver) return;
 
-  // Spawn MUCH bigger hordes of marching orcs & trolls!
+  // Spawn HUGE waves of 10 orcs/black-orcs/trolls at a time!
   castle.spawnTimer -= dt;
-  if (castle.spawnTimer <= 0 && castle.orcs.length < 60) {
-    spawnOrc(castle);
-    if (Math.random() < 0.42) spawnOrc(castle); // Double-wave surge!
-    castle.spawnTimer = Math.max(0.35, 0.95 - castle.wave * 0.08);
+  if (castle.spawnTimer <= 0 && castle.orcs.length < 75) {
+    const batch = Math.min(10, 75 - castle.orcs.length);
+    for (let k = 0; k < batch; k++) {
+      spawnOrc(castle, w + 16 + k * 28);
+    }
+    castle.spawnTimer = Math.max(2.2, 3.6 - castle.wave * 0.15);
   }
 
-  // Send reinforcements marching out from the castle gate automatically!
-  castle.reinforceTimer = (castle.reinforceTimer ?? 2.0) - dt;
-  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 45) {
-    castle.reinforceTimer = 2.4;
+  // Send a steady marching army of knights out from the castle gate!
+  castle.reinforceTimer = (castle.reinforceTimer ?? 1.2) - dt;
+  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 60) {
+    castle.reinforceTimer = 1.2;
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
       x: gateX + 18,
-      y: h * (0.44 + Math.random() * 0.12),
+      y: h * (0.38 + Math.random() * 0.24),
       vx: 0,
       vy: 0,
       color: '#60a5fa',
@@ -311,16 +317,16 @@ export function updateCastle(castle, effects, dt) {
     s.x = Math.max(gateX + 12, Math.min(w - 22, s.x));
     s.y = Math.max(58, Math.min(h - 28, s.y));
 
-    // Sword slash any nearby orc!
+    // Sword slash any nearby orc — Heroes ONE-SHOT every enemy!
     if (s.cd <= 0) {
       for (let j = castle.orcs.length - 1; j >= 0; j--) {
         const o = castle.orcs[j];
-        if (Math.hypot(o.x - s.x, o.y - s.y) <= (s.hero ? 44 : 34) * o.size) {
-          s.cd = s.hero ? 0.25 : 0.5;
+        if (Math.hypot(o.x - s.x, o.y - s.y) <= (s.hero ? 54 : 34) * o.size) {
+          s.cd = s.hero ? 0.18 : 0.48;
           s.slash = 1;
-          o.hp -= s.hero ? 22 : 11;
+          o.hp -= s.hero ? 9999 : 14;
           o.x += 18;
-          spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, '#fde047', 6);
+          spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, s.hero ? '#fef08a' : '#93c5fd', s.hero ? 12 : 6);
           if (o.hp <= 0) killOrc(castle, effects, j, s);
           break;
         }
@@ -432,11 +438,13 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fde047';
-  ctx.fillText(`WAVE ${castle.wave}`, width * 0.5 - 125, 32);
+  ctx.fillText(`WAVE ${castle.wave}`, width * 0.5 - 135, 32);
   ctx.fillStyle = castle.hp > 35 ? '#4ade80' : '#f87171';
-  ctx.fillText(`CASTLE ${castle.hp}`, width * 0.5, 32);
+  ctx.fillText(`HP ${castle.hp}`, width * 0.5 - 35, 32);
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText('♥'.repeat(castle.heroLives ?? 3), width * 0.5 + 48, 32);
   ctx.fillStyle = '#93c5fd';
-  ctx.fillText(`ORCS ${castle.kills}`, width * 0.5 + 125, 32);
+  ctx.fillText(`ORCS ${castle.kills}`, width * 0.5 + 135, 32);
 
   ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
@@ -602,17 +610,17 @@ function drawOrc(ctx, o) {
   ctx.translate(o.x, o.y);
   ctx.scale(o.size, o.size);
 
-  // Muscular green orc or giant purple-slate troll body!
-  ctx.fillStyle = o.isTroll ? '#5b21b6' : o.isBoss ? '#15803d' : '#22c55e';
-  ctx.strokeStyle = o.isTroll ? '#1e1b4b' : '#052e16';
-  ctx.lineWidth = 2;
+  // Muscular green orc, menacing black orc, or giant purple troll body!
+  ctx.fillStyle = o.isTroll ? '#5b21b6' : o.isBlack ? '#0f172a' : o.isBoss ? '#15803d' : '#22c55e';
+  ctx.strokeStyle = o.isTroll ? '#1e1b4b' : o.isBlack ? '#ef4444' : '#052e16';
+  ctx.lineWidth = o.isBlack ? 2.4 : 2;
   ctx.beginPath();
   ctx.roundRect(-13, -10, 26, 22, 8);
   ctx.fill();
   ctx.stroke();
 
   // Head + angry eyes + tusks
-  ctx.fillStyle = o.isTroll ? '#7c3aed' : o.isBoss ? '#166534' : '#4ade80';
+  ctx.fillStyle = o.isTroll ? '#7c3aed' : o.isBlack ? '#1e293b' : o.isBoss ? '#166534' : '#4ade80';
   ctx.beginPath();
   ctx.arc(0, -12, 10, 0, Math.PI * 2);
   ctx.fill();
