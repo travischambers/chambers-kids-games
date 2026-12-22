@@ -22,6 +22,7 @@ export function createCastleState(box) {
     keys: new Set(),
     spawnTimer: 0.4,
     archerTimer: 0,
+    reinforceTimer: 2.2,
     gameOver: false,
   };
   resetCastle(castle);
@@ -52,33 +53,38 @@ export function resetCastle(castle) {
     { id: 'g3', hero: false, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
   ];
 
-  // Start with a few orcs already marching in so action starts immediately!
-  for (let i = 0; i < 4; i++) {
-    spawnOrc(castle, w - 30 - i * 48);
+  // Start with a lively wave of orcs & one giant troll marching in!
+  for (let i = 0; i < 8; i++) {
+    spawnOrc(castle, w - 20 - i * 44);
   }
+  spawnOrc(castle, w - 30, 'troll');
 }
 
 export function resizeCastle(castle) {
   castle.rect = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
 }
 
-function spawnOrc(castle, startX = null) {
+function spawnOrc(castle, startX = null, forceType = null) {
   const { w, h } = castle.rect;
   const x = startX ?? (w + 24);
   const y = 78 + Math.random() * Math.max(120, h - 156);
-  const isBoss = castle.wave >= 2 && Math.random() < 0.14;
+  const roll = Math.random();
+  const kind = forceType || (roll < 0.16 ? 'troll' : roll < 0.3 ? 'boss' : 'orc');
+  const isTroll = kind === 'troll';
+  const isBoss = kind === 'boss';
   castle.orcs.push({
     x,
     y,
     vx: 0,
     vy: 0,
-    hp: isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    maxHp: isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    speed: isBoss ? 48 : 62 + Math.random() * 24 + Math.min(28, castle.wave * 4),
-    size: isBoss ? 1.45 : 1.0,
+    hp: isTroll ? 105 + castle.wave * 18 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    maxHp: isTroll ? 105 + castle.wave * 18 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    speed: isTroll ? 38 : isBoss ? 48 : 68 + Math.random() * 28 + Math.min(30, castle.wave * 4),
+    size: isTroll ? 2.15 : isBoss ? 1.48 : 1.0,
     wobble: Math.random() * Math.PI * 2,
     hitCd: 0,
     isBoss,
+    isTroll,
   });
 }
 
@@ -132,18 +138,36 @@ export function setupCastleInput(canvas, state) {
   canvas.addEventListener('pointerdown', onDown);
 }
 
-function killOrc(castle, effects, index) {
+function killOrc(castle, effects, index, killer = null) {
   const o = castle.orcs[index];
   castle.orcs.splice(index, 1);
   castle.kills += 1;
-  if (o.isBoss) {
-    spawnExplosion(effects, o.x, o.y, '#4ade80');
+  if (o.isTroll || o.isBoss) {
+    spawnExplosion(effects, o.x, o.y, o.isTroll ? '#a855f7' : '#4ade80');
     audio.playOut();
   } else {
     spawnBurst(effects, o.x, o.y, '#4ade80', 16);
     audio.playCrack(1);
   }
-  const newWave = 1 + Math.floor(castle.kills / 10);
+
+  // Every kill MULTIPLIES the soldier into 2 brave defenders! (Safe cap for 60 FPS)
+  if (killer && castle.soldiers.length < 45) {
+    castle.soldiers.push({
+      id: 'm' + Math.random(),
+      hero: false,
+      x: killer.x + (Math.random() - 0.5) * 26,
+      y: Math.max(66, Math.min(castle.rect.h - 32, killer.y + (Math.random() - 0.5) * 28)),
+      vx: 0,
+      vy: 0,
+      color: killer.hero ? killer.color : '#60a5fa',
+      slash: 0.5,
+      cd: 0.15,
+      hp: 40,
+    });
+    spawnBurst(effects, killer.x, killer.y, '#93c5fd', 8);
+  }
+
+  const newWave = 1 + Math.floor(castle.kills / 12);
   if (newWave > castle.wave) {
     castle.wave = newWave;
     audio.playWinner();
@@ -171,11 +195,30 @@ export function updateCastle(castle, effects, dt) {
 
   if (castle.gameOver) return;
 
-  // Spawn marching orcs
+  // Spawn MUCH bigger hordes of marching orcs & trolls!
   castle.spawnTimer -= dt;
-  if (castle.spawnTimer <= 0 && castle.orcs.length < 36) {
+  if (castle.spawnTimer <= 0 && castle.orcs.length < 60) {
     spawnOrc(castle);
-    castle.spawnTimer = Math.max(0.55, 1.85 - castle.wave * 0.14);
+    if (Math.random() < 0.42) spawnOrc(castle); // Double-wave surge!
+    castle.spawnTimer = Math.max(0.35, 0.95 - castle.wave * 0.08);
+  }
+
+  // Send reinforcements marching out from the castle gate automatically!
+  castle.reinforceTimer = (castle.reinforceTimer ?? 2.0) - dt;
+  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 45) {
+    castle.reinforceTimer = 2.4;
+    castle.soldiers.push({
+      id: 'r' + Math.random(),
+      hero: false,
+      x: gateX + 18,
+      y: h * (0.44 + Math.random() * 0.12),
+      vx: 0,
+      vy: 0,
+      color: '#60a5fa',
+      slash: 0,
+      cd: 0,
+      hp: 40,
+    });
   }
 
   // Castle tower archers fire glowing arrows automatically!
@@ -278,7 +321,7 @@ export function updateCastle(castle, effects, dt) {
           o.hp -= s.hero ? 22 : 11;
           o.x += 18;
           spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, '#fde047', 6);
-          if (o.hp <= 0) killOrc(castle, effects, j);
+          if (o.hp <= 0) killOrc(castle, effects, j, s);
           break;
         }
       }
@@ -559,17 +602,17 @@ function drawOrc(ctx, o) {
   ctx.translate(o.x, o.y);
   ctx.scale(o.size, o.size);
 
-  // Muscular green body
-  ctx.fillStyle = o.isBoss ? '#15803d' : '#22c55e';
-  ctx.strokeStyle = '#052e16';
+  // Muscular green orc or giant purple-slate troll body!
+  ctx.fillStyle = o.isTroll ? '#5b21b6' : o.isBoss ? '#15803d' : '#22c55e';
+  ctx.strokeStyle = o.isTroll ? '#1e1b4b' : '#052e16';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(-13, -10, 26, 22, 8);
   ctx.fill();
   ctx.stroke();
 
-  // Orc head + angry eyes + tusks
-  ctx.fillStyle = o.isBoss ? '#166534' : '#4ade80';
+  // Head + angry eyes + tusks
+  ctx.fillStyle = o.isTroll ? '#7c3aed' : o.isBoss ? '#166534' : '#4ade80';
   ctx.beginPath();
   ctx.arc(0, -12, 10, 0, Math.PI * 2);
   ctx.fill();
