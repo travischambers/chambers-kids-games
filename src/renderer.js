@@ -136,7 +136,7 @@ function drawTrail(ctx, entity, nowSec) {
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     ctx.lineTo(p1.x, p1.y);
-    ctx.strokeStyle = `rgba(${CONFIG.colors.trailRgb}, ${(strength * 0.36).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(${entity.colors.trailRgb || CONFIG.colors.trailRgb}, ${(strength * 0.36).toFixed(3)})`;
     ctx.lineWidth = Math.max(2, baseRadius * 1.15 * strength);
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -408,12 +408,12 @@ function drawEntity(ctx, entity) {
   ctx.save();
   ctx.translate(x, y);
 
-  // Subtle ambient red glow behind the ball
+  // Subtle ambient glow behind the ball
   const glowRadius = r * (entity.isGrabbed ? 2.6 : 2.25);
   const ambient = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, glowRadius);
-  ambient.addColorStop(0, entity.isGrabbed ? 'rgba(255, 105, 180, 0.58)' : entity.colors.glow);
-  ambient.addColorStop(0.55, 'rgba(255, 79, 163, 0.14)');
-  ambient.addColorStop(1, 'rgba(255, 79, 163, 0)');
+  ambient.addColorStop(0, entity.colors.glow);
+  ambient.addColorStop(0.55, `rgba(${entity.colors.trailRgb || CONFIG.colors.trailRgb}, 0.14)`);
+  ambient.addColorStop(1, `rgba(${entity.colors.trailRgb || CONFIG.colors.trailRgb}, 0)`);
   ctx.fillStyle = ambient;
   ctx.beginPath();
   ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
@@ -440,7 +440,7 @@ function drawEntity(ctx, entity) {
   );
   sphereGrad.addColorStop(0, entity.colors.highlight);
   sphereGrad.addColorStop(0.28, entity.colors.core);
-  sphereGrad.addColorStop(0.84, '#d91f7a');
+  sphereGrad.addColorStop(0.84, entity.colors.mid || '#d91f7a');
   sphereGrad.addColorStop(1, entity.colors.shadow);
 
   ctx.beginPath();
@@ -466,6 +466,25 @@ function drawEntity(ctx, entity) {
   ctx.ellipse(0, 0, r * 0.34, r * 0.19, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // Role emblem so kids can instantly tell what each special ball does
+  if (entity.role === 'ko') {
+    ctx.font = `900 ${Math.round(r * 0.72)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255, 250, 220, 0.92)';
+    ctx.fillText('⚡', 0, 1);
+  } else if (entity.role === 'heal') {
+    ctx.strokeStyle = 'rgba(235, 255, 244, 0.95)';
+    ctx.lineWidth = Math.max(3, r * 0.18);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.34, 0);
+    ctx.lineTo(r * 0.34, 0);
+    ctx.moveTo(0, -r * 0.34);
+    ctx.lineTo(0, r * 0.34);
+    ctx.stroke();
+  }
 
   // Subtle tactile ring when held/grabbed
   if (entity.isGrabbed) {

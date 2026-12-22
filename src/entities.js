@@ -43,15 +43,18 @@ export function createBall(x, y, radius, options = {}) {
   const entity = {
     id: nextEntityId++,
     type: 'ball',
+    role: options.role ?? 'normal', // 'normal' | 'ko' | 'heal'
     body,
     radius,
     targetSpeed: speed,
     colors: {
       core: options.core ?? CONFIG.colors.ballCore,
       highlight: options.highlight ?? CONFIG.colors.ballHighlight,
+      mid: options.mid ?? '#d91f7a',
       shadow: options.shadow ?? CONFIG.colors.ballShadow,
       rim: options.rim ?? CONFIG.colors.ballRim,
       glow: options.glow ?? CONFIG.colors.ballGlow,
+      trailRgb: options.trailRgb ?? CONFIG.colors.trailRgb,
     },
     trail: [],
     isGrabbed: false,
