@@ -45,14 +45,33 @@ export function resetCastle(castle) {
   castle.archerTimer = 0.6;
   castle.gameOver = false;
 
-  // Two brave hero knights + starting garrison!
+  // Two brave hero knights on warhorses + MASSIVE royal cavalry army lined up in formation!
   castle.soldiers = [
-    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 250, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
-    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 250, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
-    { id: 'g1', hero: false, mounted: true, x: 220, y: h * 0.28, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
-    { id: 'g2', hero: false, mounted: false, x: 220, y: h * 0.50, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
-    { id: 'g3', hero: false, mounted: true, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
+    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
   ];
+
+  // Line up 3 crisp columns of soldiers & horses defending the castle gate!
+  const rows = 14;
+  for (let col = 0; col < 3; col++) {
+    for (let row = 0; row < rows; row++) {
+      const y = 72 + (row / (rows - 1)) * Math.max(180, h - 144);
+      const x = 185 + col * 40;
+      castle.soldiers.push({
+        id: `form_${col}_${row}`,
+        hero: false,
+        mounted: col === 2 || row % 3 === 0, // Cavalry line right at the front!
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        color: col === 2 ? '#3b82f6' : '#60a5fa',
+        slash: 0,
+        cd: 0,
+        hp: 40,
+      });
+    }
+  }
 
   // Start with a 10-orc army wave + giant troll marching in!
   for (let i = 0; i < 8; i++) {
@@ -154,8 +173,8 @@ function killOrc(castle, effects, index, killer = null) {
     audio.playCrack(1);
   }
 
-  // Every kill MULTIPLIES the soldier into 2 brave defenders! (Safe cap for 60 FPS)
-  if (killer && castle.soldiers.length < 45) {
+  // Every kill MULTIPLIES the soldier into 2 brave defenders! (Safe cap at 100!)
+  if (killer && castle.soldiers.length < 100) {
     castle.soldiers.push({
       id: 'm' + Math.random(),
       hero: false,
@@ -209,16 +228,16 @@ export function updateCastle(castle, effects, dt) {
     castle.spawnTimer = Math.max(2.2, 3.6 - castle.wave * 0.15);
   }
 
-  // Send a steady marching army of knights out from the castle gate!
-  castle.reinforceTimer = (castle.reinforceTimer ?? 1.2) - dt;
-  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 60) {
-    castle.reinforceTimer = 1.2;
+  // Send a steady marching army of knights & cavalry out from the castle gate!
+  castle.reinforceTimer = (castle.reinforceTimer ?? 0.6) - dt;
+  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 100) {
+    castle.reinforceTimer = 0.65;
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
-      mounted: Math.random() < 0.35,
+      mounted: Math.random() < 0.45,
       x: gateX + 18,
-      y: h * (0.38 + Math.random() * 0.24),
+      y: h * (0.28 + Math.random() * 0.44),
       vx: 0,
       vy: 0,
       color: '#60a5fa',
