@@ -852,7 +852,7 @@ function drawReferee(ctx, ref, floorY) {
 function drawPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.scale(1.45, 1.45);
+  ctx.scale(3.2, 3.2);
 
   // Subtle white triangle arrow over the human-controlled #1 player on each team
   if (p.isHuman) {
