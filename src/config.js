@@ -24,11 +24,47 @@ export const CONFIG = {
 
   // Player nameplates scattered anywhere inside the grid
   nameplates: [
-    { id: 'rocky', name: 'Rocky', color: '#00b4d8', bg: '#087f9b', textColor: '#f0fdff' },
-    { id: 'ava', name: 'Ava', color: '#ff4fa3', bg: '#d92682', textColor: '#fff5fa', font: 'italic 700 28px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive' },
-    { id: 'archie', name: 'Archie', color: '#ffd166', bg: '#d98a00', textColor: '#fffdf2' },
-    { id: 'stella', name: 'Stella', color: '#34d399', bg: '#0d8f62', textColor: '#f2fff9' },
-    { id: 'caroline', name: 'Caroline', color: '#fb923c', bg: '#d95d16', textColor: '#fff8f2' },
+    {
+      id: 'rocky',
+      name: 'Rocky',
+      color: '#00b4d8',
+      bg: '#087f9b',
+      textColor: '#f0fdff',
+      ball: { label: 'R', move: 'zigzag', highlight: '#b8f4ff', mid: '#0081a7', shadow: '#023e58', trailRgb: '0, 180, 216', glow: 'rgba(0, 180, 216, 0.5)', angleDeg: 28 },
+    },
+    {
+      id: 'ava',
+      name: 'Ava',
+      color: '#ff4fa3',
+      bg: '#d92682',
+      textColor: '#fff5fa',
+      font: 'italic 700 28px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive',
+      ball: { label: 'A', labelFont: 'italic 700 24px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive', move: 'curve', highlight: '#ffc4e1', mid: '#d91f7a', shadow: '#9e1359', trailRgb: '255, 79, 163', glow: 'rgba(255, 79, 163, 0.5)', angleDeg: 148 },
+    },
+    {
+      id: 'archie',
+      name: 'Archie',
+      color: '#ffd166',
+      bg: '#d98a00',
+      textColor: '#fffdf2',
+      ball: { label: '★', move: 'hop', highlight: '#fff6c2', mid: '#e09f00', shadow: '#8c5a00', trailRgb: '255, 209, 102', glow: 'rgba(255, 209, 102, 0.55)', angleDeg: -38 },
+    },
+    {
+      id: 'stella',
+      name: 'Stella',
+      color: '#34d399',
+      bg: '#0d8f62',
+      textColor: '#f2fff9',
+      ball: { label: 'S', move: 'wave', highlight: '#c2ffe4', mid: '#059669', shadow: '#064e3b', trailRgb: '52, 211, 153', glow: 'rgba(52, 211, 153, 0.5)', angleDeg: -135 },
+    },
+    {
+      id: 'caroline',
+      name: 'Caroline',
+      color: '#fb923c',
+      bg: '#d95d16',
+      textColor: '#fff8f2',
+      ball: { label: 'C', move: 'turbo', highlight: '#ffe0c2', mid: '#ea580c', shadow: '#7c2d12', trailRgb: '251, 146, 60', glow: 'rgba(251, 146, 60, 0.5)', angleDeg: 78 },
+    },
   ],
 
   // Layout & enclosure geometry

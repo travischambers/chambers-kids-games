@@ -43,7 +43,12 @@ export function createBall(x, y, radius, options = {}) {
   const entity = {
     id: nextEntityId++,
     type: 'ball',
-    role: options.role ?? 'normal', // 'normal' | 'ko' | 'heal'
+    ownerId: options.ownerId ?? null,
+    role: options.role ?? 'normal',
+    move: options.move ?? null, // 'zigzag' | 'curve' | 'hop' | 'wave' | 'turbo'
+    moveTimer: Math.random() * 1.4,
+    label: options.label ?? '',
+    labelFont: options.labelFont ?? null,
     body,
     radius,
     targetSpeed: speed,

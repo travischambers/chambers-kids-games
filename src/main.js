@@ -131,6 +131,10 @@ function checkNameplateHits() {
     for (let i = 0; i < state.nameplates.length; i++) {
       const np = state.nameplates[i];
       if (np.out || np.hitCooldown > 0) continue;
+
+      // Stella's rule: each ball can ONLY hit its own person!
+      if (entity.ownerId && entity.ownerId !== np.id) continue;
+
       const rect = np.rect;
 
       const closestX = Math.max(rect.x, Math.min(pos.x, rect.x + rect.w));
@@ -138,20 +142,8 @@ function checkNameplateHits() {
       const dist = Math.hypot(pos.x - closestX, pos.y - closestY);
 
       if (dist <= r) {
-        if (entity.role === 'heal') {
-          if (np.lives < (np.maxLives || 3)) {
-            np.lives = Math.min(np.maxLives || 3, np.lives + 1);
-            np.hitCooldown = 0.7;
-            np.wobble = 0.6;
-            spawnBurst(state.effects, closestX, closestY, '#34d399', 14);
-            audio.playBounce(700, 0, 'top');
-          }
-          break;
-        }
-
-        const damage = entity.role === 'ko' ? 99 : 1;
-        np.lives = Math.max(0, (np.lives ?? 3) - damage);
-        np.hitCooldown = 0.55;
+        np.lives = Math.max(0, (np.lives ?? 3) - 1);
+        np.hitCooldown = 0.6;
         np.wobble = 1;
 
         const cx = rect.x + rect.w * 0.5;
@@ -159,8 +151,13 @@ function checkNameplateHits() {
 
         if (np.lives <= 0) {
           np.out = true;
-          spawnExplosion(state.effects, cx, cy, entity.role === 'ko' ? '#ff9f1c' : np.color);
+          spawnExplosion(state.effects, cx, cy, np.color);
           audio.playOut();
+
+          // Remove the eliminated player's ball too!
+          removeEntityBody(state.physics, entity);
+          state.entities.splice(e, 1);
+          e--;
 
           const remaining = state.nameplates.filter((p) => !p.out);
           if (remaining.length === 1) {
@@ -231,46 +228,34 @@ function resetExperiment() {
   resetEvents(state);
   initNameplates();
 
-  // Spawn three special balls: Pink (crumble), Fire/Gold ⚡ (1-hit KO), Green + (heal)
-  const radius = computeBallRadius(state.box);
-  const offset = radius * 2.2;
+  // Spawn 5 color-matched balls — one for each kid, each with its own special move!
+  const radius = Math.max(20, Math.round(computeBallRadius(state.box) * 0.86));
+  const ringRadius = Math.max(radius * 2.1, Math.min(state.box.width, state.box.height) * 0.12);
+  const count = CONFIG.nameplates.length;
 
-  const pinkBall = createBall(state.box.cx, state.box.cy, radius, {
-    role: 'normal',
-    angleDeg: 34,
-    speed: CONFIG.ball.initialSpeed,
+  CONFIG.nameplates.forEach((cfg, idx) => {
+    const theta = (Math.PI * 2 * idx) / count - Math.PI * 0.5;
+    const bx = state.box.cx + Math.cos(theta) * ringRadius;
+    const by = state.box.cy + Math.sin(theta) * ringRadius;
+    const bCfg = cfg.ball || {};
+
+    const ball = createBall(bx, by, radius, {
+      ownerId: cfg.id,
+      move: bCfg.move,
+      label: bCfg.label,
+      labelFont: bCfg.labelFont,
+      angleDeg: bCfg.angleDeg ?? (idx * 72 + 24),
+      speed: CONFIG.ball.initialSpeed * (0.94 + idx * 0.03),
+      core: cfg.color,
+      highlight: bCfg.highlight,
+      mid: bCfg.mid,
+      shadow: bCfg.shadow,
+      glow: bCfg.glow,
+      trailRgb: bCfg.trailRgb,
+    });
+    state.entities.push(ball);
+    addEntityBody(state.physics, ball);
   });
-
-  const koBall = createBall(state.box.cx - offset, state.box.cy, Math.round(radius * 1.12), {
-    role: 'ko',
-    angleDeg: 148,
-    speed: Math.round(CONFIG.ball.initialSpeed * 0.92),
-    core: '#ff8800',
-    highlight: '#fff3a8',
-    mid: '#e63900',
-    shadow: '#7a1200',
-    rim: 'rgba(255, 220, 140, 0.7)',
-    glow: 'rgba(255, 140, 0, 0.55)',
-    trailRgb: '255, 150, 30',
-  });
-
-  const healBall = createBall(state.box.cx + offset, state.box.cy, Math.round(radius * 0.88), {
-    role: 'heal',
-    angleDeg: -52,
-    speed: Math.round(CONFIG.ball.initialSpeed * 1.05),
-    core: '#10b981',
-    highlight: '#b8ffe2',
-    mid: '#059669',
-    shadow: '#064e3b',
-    rim: 'rgba(167, 243, 208, 0.7)',
-    glow: 'rgba(52, 211, 153, 0.52)',
-    trailRgb: '52, 211, 153',
-  });
-
-  for (const b of [pinkBall, koBall, healBall]) {
-    state.entities.push(b);
-    addEntityBody(state.physics, b);
-  }
 
   state.simTimeSec = 0;
   state.accumulatorMs = 0;

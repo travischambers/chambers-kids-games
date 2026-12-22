@@ -467,23 +467,16 @@ function drawEntity(ctx, entity) {
   ctx.fill();
   ctx.restore();
 
-  // Role emblem so kids can instantly tell what each special ball does
-  if (entity.role === 'ko') {
-    ctx.font = `900 ${Math.round(r * 0.72)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  // Owner initial / emblem so everyone can instantly spot their own ball
+  if (entity.label) {
+    ctx.font = entity.labelFont || `800 ${Math.round(r * 0.72)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255, 250, 220, 0.92)';
-    ctx.fillText('⚡', 0, 1);
-  } else if (entity.role === 'heal') {
-    ctx.strokeStyle = 'rgba(235, 255, 244, 0.95)';
-    ctx.lineWidth = Math.max(3, r * 0.18);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.34, 0);
-    ctx.lineTo(r * 0.34, 0);
-    ctx.moveTo(0, -r * 0.34);
-    ctx.lineTo(0, r * 0.34);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(entity.label, 0, 1);
+    ctx.shadowBlur = 0;
   }
 
   // Subtle tactile ring when held/grabbed
