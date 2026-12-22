@@ -73,6 +73,18 @@ export function resetCastle(castle) {
     }
   }
 
+  // Line up 8 archers on top of the stone castle battlements!
+  castle.archers = [];
+  const archerCount = 8;
+  for (let i = 0; i < archerCount; i++) {
+    castle.archers.push({
+      x: 118,
+      y: 68 + (i / (archerCount - 1)) * Math.max(180, h - 136),
+      timer: 0.2 + i * 0.12,
+      pull: 0,
+    });
+  }
+
   // Start with a 10-orc army wave + giant troll marching in!
   for (let i = 0; i < 8; i++) {
     spawnOrc(castle, w - 20 - i * 36);
@@ -247,28 +259,37 @@ export function updateCastle(castle, effects, dt) {
     });
   }
 
-  // Castle tower archers fire glowing arrows automatically!
-  castle.archerTimer -= dt;
-  if (castle.archerTimer <= 0 && castle.orcs.length > 0) {
-    castle.archerTimer = Math.max(0.42, 0.9 - castle.wave * 0.05);
-    // Aim at closest orc
-    let target = castle.orcs[0];
-    for (const o of castle.orcs) {
-      if (o.x < target.x) target = o;
+  // Castle wall archers fire coordinated glowing arrow volleys!
+  if (castle.archers && castle.orcs.length > 0) {
+    for (const ar of castle.archers) {
+      if (ar.pull > 0) ar.pull = Math.max(0, ar.pull - dt * 3);
+      ar.timer -= dt;
+      if (ar.timer <= 0) {
+        ar.timer = Math.max(0.65, 1.25 - castle.wave * 0.06) + Math.random() * 0.25;
+        ar.pull = 1;
+        // Aim at nearest orc in their lane or closest overall
+        let target = castle.orcs[0];
+        let bestScore = Infinity;
+        for (const o of castle.orcs) {
+          const score = Math.abs(o.y - ar.y) * 0.6 + o.x * 0.4;
+          if (score < bestScore) {
+            bestScore = score;
+            target = o;
+          }
+        }
+        const dx = target.x - ar.x;
+        const dy = target.y - ar.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const spd = 650;
+        castle.arrows.push({
+          x: ar.x + 12,
+          y: ar.y,
+          vx: (dx / d) * spd,
+          vy: (dy / d) * spd,
+          angle: Math.atan2(dy, dx),
+        });
+      }
     }
-    const startX = 128;
-    const startY = Math.random() < 0.5 ? h * 0.25 : h * 0.72;
-    const dx = target.x - startX;
-    const dy = target.y - startY;
-    const d = Math.hypot(dx, dy) || 1;
-    const spd = 620;
-    castle.arrows.push({
-      x: startX,
-      y: startY,
-      vx: (dx / d) * spd,
-      vy: (dy / d) * spd,
-      angle: Math.atan2(dy, dx),
-    });
   }
 
   // Update arrows
@@ -403,6 +424,13 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
 
   // 2. Grand Stone Castle on the left!
   drawCastleFortress(ctx, gateX, height, castle.hp / castle.maxHp);
+
+  // 2b. Line of 8 archers standing in formation on the castle wall!
+  if (castle.archers) {
+    for (const ar of castle.archers) {
+      drawArcher(ctx, ar);
+    }
+  }
 
   // 3. Flying arrows
   ctx.save();
@@ -551,6 +579,48 @@ function drawCastleFortress(ctx, gateX, height, hpRatio) {
   ctx.fillStyle = hpRatio > 0.35 ? '#4ade80' : '#ef4444';
   const fillH = Math.max(0, (height - 32) * hpRatio);
   ctx.fillRect(14, 16 + (height - 32 - fillH), 12, fillH);
+
+  ctx.restore();
+}
+
+function drawArcher(ctx, ar) {
+  ctx.save();
+  ctx.translate(ar.x, ar.y);
+
+  // Green ranger cloak & tunic
+  ctx.fillStyle = '#059669';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-8, -7, 16, 16, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Hooded head
+  ctx.fillStyle = '#f5c6a5';
+  ctx.beginPath();
+  ctx.arc(0, -10, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#047857';
+  ctx.beginPath();
+  ctx.arc(0, -12, 7.2, Math.PI, 0);
+  ctx.fill();
+
+  // Curved wooden bow
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(9, 0, 11, -1.05, 1.05);
+  ctx.stroke();
+
+  // Bowstring pulled back when firing!
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(14, -9.5);
+  ctx.lineTo(ar.pull > 0.1 ? 6 : 12, 0);
+  ctx.lineTo(14, 9.5);
+  ctx.stroke();
 
   ctx.restore();
 }
