@@ -87,8 +87,8 @@ export function resetBasketball(bball, box, resetScores = false) {
   ];
 
   const floorY = rect.y + rect.h;
-  const redSpots = [0.16, 0.25, 0.34, 0.42];
-  const blueSpots = [0.84, 0.75, 0.66, 0.58];
+  const redSpots = [0.08, 0.13, 0.18, 0.23, 0.28, 0.33, 0.38, 0.43, 0.47];
+  const blueSpots = [0.92, 0.87, 0.82, 0.77, 0.72, 0.67, 0.62, 0.57, 0.53];
 
   bball.players = [
     ...redSpots.map((t, i) => ({
@@ -272,13 +272,16 @@ export function updateBasketball(bball, effects, dt) {
       wantRight = keys.has('arrowright');
       wantJump = keys.has('arrowup');
     } else {
-      // Lively AI teammates chase their assigned ball & jump to shoot/block!
+      // Lively AI teammates chase the ball in spaced-out zones so you can see the whole squad!
       const targetBall = bball.balls[p.ballTarget % bball.balls.length] || bball.balls[0];
       if (targetBall) {
-        const dx = targetBall.x - p.x;
-        if (dx < -20) wantLeft = true;
-        else if (dx > 20) wantRight = true;
-        if (Math.abs(dx) < 62 && targetBall.y < p.y - 10 && targetBall.y > p.y - 170 && Math.random() < 0.08) {
+        // Gentle spread offset based on jersey number so robots don't stack on top of each other
+        const spreadIdx = Number(p.label) - 5;
+        const desiredX = targetBall.x + spreadIdx * 28;
+        const dx = desiredX - p.x;
+        if (dx < -18) wantLeft = true;
+        else if (dx > 18) wantRight = true;
+        if (Math.abs(targetBall.x - p.x) < 76 && targetBall.y < p.y - 10 && targetBall.y > p.y - 180 && Math.random() < 0.08) {
           wantJump = true;
         }
       }

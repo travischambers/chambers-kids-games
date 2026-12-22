@@ -20,3 +20,4 @@
 | 16 | `Giant Basketball Players` | Make the guys bigger | Scaled all 8 basketball players and robots up to 1.45x size with matching floor alignment and ball-bump reach. |
 | 17 | `High-Arc Easy Swishes` | Make balls go higher up and easier to shoot | Lowered basketball gravity for floatier high-arc shots, boosted player jump height and upward shot lift, and widened the hoop swish window for easier scoring. |
 | 18 | `One Big Basketball` | Only one ball | Kept a single slightly larger classic orange basketball so all 8 players battle for the same ball. |
+| 19 | `Giant 9v9 Robot Squads` | Add five more teammates | Added 5 more robot teammates to each team (9v9 total) with spread-out chase offsets so robots don't stack on top of each other. |
