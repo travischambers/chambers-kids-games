@@ -39,6 +39,15 @@ import {
   updateCastle,
   renderCastle,
 } from './castle.js';
+import {
+  createBuilderState,
+  resetBuilder,
+  resizeBuilder,
+  setupBuilderInput,
+  updateBuilder,
+  renderBuilder,
+  PALETTE,
+} from './builder.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -52,7 +61,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'castle', // 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'builder', // 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -62,6 +71,7 @@ const state = {
   basketball: null,
   football: null,
   castle: null,
+  builder: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -385,6 +395,9 @@ function sizeCanvas() {
   if (state.castle) {
     resizeCastle(state.castle);
   }
+  if (state.builder) {
+    resizeBuilder(state.builder);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -396,6 +409,13 @@ function resetExperiment() {
     window.speechSynthesis.cancel();
   }
   clearEffects(state.effects);
+  if (state.mode === 'builder') {
+    if (!state.builder) state.builder = createBuilderState();
+    else resetBuilder(state.builder);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'castle') {
     if (!state.castle) state.castle = createCastleState(state.box);
     else resetCastle(state.castle);
@@ -507,6 +527,7 @@ function init() {
   setupBasketballInput(canvas, state);
   setupFootballInput(canvas, state);
   setupCastleInput(canvas, state);
+  setupBuilderInput(canvas, state);
 
   // Controls
   btnPause.addEventListener('click', () => {
@@ -528,6 +549,10 @@ function init() {
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
     const key = event.key.toLowerCase();
+    if (state.mode === 'builder' && state.builder && key >= '0' && key <= '9') {
+      const idx = key === '0' ? 9 : Number(key) - 1;
+      if (idx >= 0 && idx < PALETTE.length) state.builder.selected = idx;
+    }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'q', 'shift', 'enter'].includes(key)) {
       if (key.startsWith('arrow')) event.preventDefault();
       audio.unlock();
@@ -580,7 +605,9 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'castle' && state.castle) {
+        if (state.mode === 'builder' && state.builder) {
+          updateBuilder(state.builder, fixedDtSec);
+        } else if (state.mode === 'castle' && state.castle) {
           updateCastle(state.castle, state.effects, fixedDtSec);
         } else if (state.mode === 'football' && state.football) {
           updateFootball(state.football, state.effects, fixedDtSec);
@@ -604,7 +631,9 @@ function init() {
       }
     }
 
-    if (state.mode === 'castle' && state.castle) {
+    if (state.mode === 'builder' && state.builder) {
+      renderBuilder(ctx, viewWidth, viewHeight, state.box, state.builder, state.effects);
+    } else if (state.mode === 'castle' && state.castle) {
       renderCastle(ctx, viewWidth, viewHeight, state.box, state.castle, state.effects);
     } else if (state.mode === 'football' && state.football) {
       renderFootball(ctx, viewWidth, viewHeight, state.box, state.football, state.effects);
