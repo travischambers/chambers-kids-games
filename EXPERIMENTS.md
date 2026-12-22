@@ -29,3 +29,4 @@
 | 25 | `Mega Titan Players` | Make the guys 100 times bigger | Scaled the players up to hilariously massive 3.2x giant titans so they tower right up to the hoops while still fitting on the court! |
 | 26 | `Giant Referee` | Make the ref huge / way bigger | Scaled the talking striped-shirt referee up to 3.0x giant size to match the titan players! |
 | 27 | `Colossal Godzilla Ref` | Make the ref 100 more times bigger | Scaled the talking referee up to a colossal 5.5x giant filling the whole arena behind the players! |
+| 28 | `Ref Plays Too!` | Make the ref play too | The colossal referee now actively chases the ball, swats it with wild trick shots, blows his whistle, and shouts "MY TURN!" or "REF BLOCK!" |

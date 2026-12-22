@@ -251,11 +251,30 @@ export function updateBasketball(bball, effects, dt) {
   if (ref.celebrate > 0) ref.celebrate = Math.max(0, ref.celebrate - dt * 1.4);
   if (ref.sayTimer > 0) ref.sayTimer = Math.max(0, ref.sayTimer - dt);
   const watchBall = bball.balls[0];
+  if (ref.bumpCooldown > 0) ref.bumpCooldown -= dt;
   if (watchBall) {
     const targetRefX = Math.max(rect.x + 70, Math.min(rect.x + rect.w - 70, watchBall.x - 10));
     const rdx = targetRefX - ref.x;
-    ref.x += rdx * Math.min(1, dt * 3.2);
+    ref.x += rdx * Math.min(1, dt * 4.5);
     if (Math.abs(rdx) > 4) ref.facing = rdx > 0 ? 1 : -1;
+
+    // The colossal Ref plays too — swatting & launching wild shots!
+    if (bball.draggedBall !== watchBall && (!ref.bumpCooldown || ref.bumpCooldown <= 0)) {
+      const refY = rect.y + rect.h - 190;
+      const dist = Math.hypot(watchBall.x - ref.x, watchBall.y - refY);
+      if (dist < watchBall.radius + 78) {
+        ref.bumpCooldown = 0.7;
+        ref.celebrate = 0.9;
+        const shotDir = Math.random() < 0.5 ? -1 : 1;
+        watchBall.carrierId = null;
+        watchBall.vx = shotDir * (290 + Math.random() * 140);
+        watchBall.vy = -560 - Math.random() * 120;
+        watchBall.vAngle = watchBall.vx * 0.02;
+        watchBall.shotStartX = ref.x;
+        audio.playWhistle();
+        refSay(ref, Math.random() < 0.5 ? 'MY TURN!' : 'REF BLOCK!');
+      }
+    }
   }
 
   // Pop texts
