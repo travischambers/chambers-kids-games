@@ -80,3 +80,4 @@
 | 76 | `Throne Block & Orc King` | Add a placeable Throne block + a King for the orcs | Added a placeable golden **Throne** block and a crowned giant **+OrcKing** spawner right onto the LEGO Castle hotbar! |
 | 77 | `4-Block-Tall Giant King` | Make the King the size of 4 blocks | Scaled up the crowned LEGO King to stand a mighty 4 blocks tall inside his castle! |
 | 78 | `Giant Throne & Strictly Gray Castle` | Make the throne bigger + only gray castle | Enlarged the golden royal throne to a towering centerpiece with a gray royal cushion and kept the LEGO castle strictly gray & stone! |
+| 79 | `Knights Stand on Castle Tops` | Spawn knights on top of the castle | Added real block-surface standing physics so knights can stand right on top of ANY LEGO brick/tower you build, and stationed 4 royal guards on top of the castle battlements! |

@@ -95,6 +95,11 @@ export function resetLego(s) {
   for (let i = 0; i < 12; i++) {
     s.units.push(makeUnit('knight', (mid - 3 + i * 0.75) * TILE, groundY - 22));
   }
+  // Station 4 loyal knights right ON TOP of the gray castle battlements & towers!
+  s.units.push(makeUnit('knight', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('knight', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('knight', (mid - 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
+  s.units.push(makeUnit('knight', (mid + 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   // Ready to build! Click +Orc or +Troll on the hotbar to send the invasion when you're ready!
 }
 
@@ -149,7 +154,7 @@ export function setupLegoInput(canvas, state) {
 
     if (tool.spawn && !forceErase) {
       if (s.units.length < 48) {
-        s.units.push(makeUnit(tool.spawn, pt.x, Math.min(s.groundRow * TILE - 22, pt.y)));
+        s.units.push(makeUnit(tool.spawn, pt.x, pt.y));
         spawnBurst(state.effects, pt.x, pt.y, tool.color, 8);
         audio.playBounce(tool.spawn === 'knight' ? 540 : 300, 0, 'top');
       }
@@ -232,7 +237,17 @@ export function updateLego(s, effects, dt) {
     u.hop += dt * 7;
     if (u.cd > 0) u.cd -= dt;
     if (u.slash > 0) u.slash = Math.max(0, u.slash - dt * 3.5);
-    u.y += (groundY - u.y) * Math.min(1, dt * 8);
+    // Stand on top of the highest LEGO brick directly underneath the unit!
+    const col = Math.floor(u.x / TILE);
+    let supportY = groundY;
+    const startRow = Math.max(0, Math.floor((u.y + 18) / TILE));
+    for (let r = startRow; r <= s.groundRow; r++) {
+      if (s.blocks.has(`${col},${r}`)) {
+        supportY = r * TILE - 22;
+        break;
+      }
+    }
+    u.y += (supportY - u.y) * Math.min(1, dt * 10);
 
     // Find closest enemy
     let targetIdx = -1;
