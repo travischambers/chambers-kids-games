@@ -103,11 +103,22 @@ export function resetLego(s) {
   s.blocks.set(`${mid + 1},${g - 1}`, 'darkgray');
   s.blocks.set(`${mid},${g - 2}`, 'throne');
 
-  // Start with a clean empty battlefield (no guys and no king) so kids can spawn everything themselves!
+  // Spawn 15 enemy Orcs + crowned Orc King at his throne + 10 friendly Orcs on our side!
   s.units = [];
+  const orcThroneCol = Math.min(cols - 3, mid + 8);
+  s.blocks.set(`${orcThroneCol},${g - 1}`, 'darkgray');
+  s.blocks.set(`${orcThroneCol},${g - 2}`, 'throne');
+  s.units.push(makeUnit('orcking', orcThroneCol * TILE + TILE * 0.5, (g - 2) * TILE - 22));
+  for (let i = 0; i < 15; i++) {
+    s.units.push(makeUnit('orc', (cols - 1 - (i % 5) * 0.8) * TILE, groundY - 22 - Math.floor(i / 5) * 26));
+  }
+  for (let i = 0; i < 10; i++) {
+    s.units.push(makeUnit('goodorc', Math.max(2, mid - 4 + (i % 5) * 0.9) * TILE, groundY - 22 - Math.floor(i / 5) * 24));
+  }
 }
 
 function makeUnit(team, x, y) {
+  const isGoodOrc = team === 'goodorc';
   const isGoodTroll = team === 'goodtroll';
   const isTroll = team === 'troll' || isGoodTroll;
   const isBadKnight = team === 'badknight';
@@ -116,6 +127,7 @@ function makeUnit(team, x, y) {
   const isCatapult = team === 'catapult';
   return {
     team: team === 'orc' || team === 'troll' || isBadKnight || isOrcKing ? 'orc' : 'knight',
+    isGoodOrc,
     isTroll,
     isGoodTroll,
     isBadKnight,
@@ -919,7 +931,7 @@ function drawLegoUnit(ctx, u) {
   ctx.fillRect(2, 8, 5, 13);
 
   // Minifig torso
-  ctx.fillStyle = u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.fillStyle = u.isGoodOrc ? '#10b981' : u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.4;
   ctx.fillRect(-9, -6, 18, 15);
