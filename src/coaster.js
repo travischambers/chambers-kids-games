@@ -19,6 +19,8 @@ export function createCoasterState(box) {
     numCars: 4,
     keys: new Set(),
     dragIdx: -1,
+    draggingSpeed: false,
+    speedTarget: 1.0, // 0.3x chill -> 4.0x LUDICROUS speed!
     hasLoop: true,
     camX: 0,
     worldW: 4200,
@@ -198,10 +200,21 @@ function sampleAt(s, dist) {
   };
 }
 
+function getSpeedBarRect(width, height) {
+  const w = Math.min(340, width - 60);
+  return { x: width * 0.5 - w * 0.5, y: height - 92, w, h: 20 };
+}
+
 export function setupCoasterInput(canvas, state) {
   function getPos(e) {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function setSpeedFromX(s, px) {
+    const bar = getSpeedBarRect(window.innerWidth, window.innerHeight);
+    const t = Math.max(0, Math.min(1, (px - bar.x) / bar.w));
+    s.speedTarget = 0.25 + t * 3.75; // 0.25x to 4.0x SUPER FAST!
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -209,6 +222,15 @@ export function setupCoasterInput(canvas, state) {
     audio.unlock();
     const s = state.coaster;
     const pt = getPos(e);
+
+    // Speed bar slider!
+    const bar = getSpeedBarRect(window.innerWidth, window.innerHeight);
+    if (pt.x >= bar.x - 16 && pt.x <= bar.x + bar.w + 16 && pt.y >= bar.y - 12 && pt.y <= bar.y + bar.h + 12) {
+      s.draggingSpeed = true;
+      setSpeedFromX(s, pt.x);
+      e.preventDefault();
+      return;
+    }
 
     // Bottom buttons
     for (const b of s.buttons) {
@@ -239,6 +261,10 @@ export function setupCoasterInput(canvas, state) {
   canvas.addEventListener('pointermove', (e) => {
     if (state.mode !== 'coaster' || !state.coaster) return;
     const s = state.coaster;
+    if (s.draggingSpeed) {
+      setSpeedFromX(s, getPos(e).x);
+      return;
+    }
     if (s.dragIdx === -1) return;
     const pt = getPos(e);
     const wx = pt.x + (s.camX || 0);
@@ -254,7 +280,10 @@ export function setupCoasterInput(canvas, state) {
   });
 
   const endDrag = () => {
-    if (state.coaster) state.coaster.dragIdx = -1;
+    if (state.coaster) {
+      state.coaster.dragIdx = -1;
+      state.coaster.draggingSpeed = false;
+    }
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
@@ -287,16 +316,24 @@ export function updateCoaster(s, effects, dt) {
     s.speed += 480 * dt; // powered loop booster so kids never get stuck upside-down!
   }
 
+  // Smoothly respect the kids' draggable Speed Bar slider (up to LUDICROUS speed!)
+  const targetMult = s.speedTarget ?? 1.0;
+  const maxSpd = Math.max(820, 620 * targetMult);
+  const minSpd = Math.max(40, 120 * targetMult);
+
+  if (targetMult > 1.05) {
+    s.speed += (targetMult - 1) * 420 * dt;
+  }
   if (boosting) {
-    s.speed += 580 * dt;
+    s.speed += 760 * dt;
   } else if (braking) {
     s.speed *= Math.pow(0.86, dt * 60);
   }
 
   // Gentle air drag & comfortable speed bounds
   s.speed *= Math.pow(0.996, dt * 60);
-  if (!braking && s.speed < 120) s.speed = 120;
-  s.speed = Math.max(40, Math.min(820, s.speed));
+  if (!braking && s.speed < minSpd) s.speed = minSpd;
+  s.speed = Math.max(40, Math.min(maxSpd, s.speed));
 
   const prevS = s.s;
   s.s = (s.s + s.speed * dt) % s.totalLen;
@@ -503,7 +540,45 @@ export function renderCoaster(ctx, width, height, box, s, effects) {
   ctx.fillText(`🎢 ROLLER COASTER  •  ${mph} MPH  •  Drag white dots!`, width * 0.5, 32);
   ctx.restore();
 
-  // 8. Interactive bottom control bar
+  // 8. Draggable SPEED BAR right above the bottom buttons!
+  const bar = getSpeedBarRect(width, height);
+  const t = Math.max(0, Math.min(1, ((s.speedTarget ?? 1.0) - 0.25) / 3.75));
+  const knobX = bar.x + t * bar.w;
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(bar.x, bar.y, bar.w, bar.h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const fillGrad = ctx.createLinearGradient(bar.x, 0, bar.x + bar.w, 0);
+  fillGrad.addColorStop(0, '#38bdf8');
+  fillGrad.addColorStop(0.5, '#facc15');
+  fillGrad.addColorStop(1, '#ef4444');
+  ctx.fillStyle = fillGrad;
+  ctx.beginPath();
+  ctx.roundRect(bar.x + 2, bar.y + 2, Math.max(10, (bar.w - 4) * t), bar.h - 4, 8);
+  ctx.fill();
+
+  // Knob
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(knobX, bar.y + bar.h * 0.5, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`SPEED: ${(s.speedTarget ?? 1.0).toFixed(1)}x`, width * 0.5, bar.y + bar.h * 0.5);
+  ctx.restore();
+
+  // 9. Interactive bottom control bar
   s.buttons = [];
   const barY = height - 60;
   const defs = [
@@ -526,9 +601,10 @@ export function renderCoaster(ctx, width, height, box, s, effects) {
       label: '🔥 TURBO!',
       color: '#fb923c',
       action: () => {
-        s.speed = Math.min(820, s.speed + 360);
+        s.speedTarget = 4.0;
+        s.speed = Math.max(s.speed + 500, 2000);
         const h = sampleAt(s, s.s);
-        spawnBurst(effects, h.x, h.y, '#fb923c', 16);
+        spawnBurst(effects, h.x, h.y, '#fb923c', 18);
       },
     },
     {
