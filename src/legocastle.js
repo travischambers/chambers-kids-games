@@ -170,7 +170,7 @@ export function setupLegoInput(canvas, state) {
       if (s.jails) {
         for (let ji = s.jails.length - 1; ji >= 0; ji--) {
           const j = s.jails[ji];
-          if (pt.x >= j.x - 12 && pt.x <= j.x + j.w + 12 && pt.y >= j.y - 12 && pt.y <= j.y + j.h + 12) {
+          if (pt.x >= j.x - 28 && pt.x <= j.x + j.w + 28 && pt.y >= j.y - 28 && pt.y <= j.y + j.h + 28) {
             s.jails.splice(ji, 1);
             for (const u of s.units) {
               if (u.trapped && u.x >= j.x - 18 && u.x <= j.x + j.w + 18 && u.y >= j.y - 26 && u.y <= j.y + j.h + 26) {
@@ -321,7 +321,7 @@ export function setupLegoInput(canvas, state) {
     if (state.mode !== 'lego' || !state.lego) return;
     const s = state.lego;
     const pt = getPos(e);
-    s.hover = { col: Math.floor(pt.x / TILE), row: Math.floor(pt.y / TILE) };
+    s.hover = { col: Math.floor(pt.x / TILE), row: Math.floor(pt.y / TILE), x: pt.x, y: pt.y };
     if (s.drawing) {
       const hb = getHotbarRect(window.innerWidth, window.innerHeight);
       if (pt.y < hb.y - 4) applyAt(s, pt, s.erasing);
@@ -594,8 +594,37 @@ export function renderLego(ctx, width, height, box, s, effects) {
     drawLegoBrick(ctx, Number(cs) * TILE, Number(rs) * TILE, TILE, def);
   }
 
-  // Hover outline
-  if (s.hover && !LEGO_PALETTE[s.selected].spawn) {
+  // Hover outline / GIANT visible Golden Key cursor when Key is selected!
+  if (s.hover && LEGO_PALETTE[s.selected].key) {
+    const kx = s.hover.x ?? (s.hover.col * TILE + TILE * 0.5);
+    const ky = s.hover.y ?? (s.hover.row * TILE + TILE * 0.5);
+    ctx.save();
+    ctx.translate(kx, ky);
+    ctx.rotate(-0.45);
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 3;
+    // Key ring
+    ctx.beginPath();
+    ctx.arc(-14, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e3a5f';
+    ctx.beginPath();
+    ctx.arc(-14, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // Key shaft & teeth
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-3, -4, 34, 8);
+    ctx.strokeRect(-3, -4, 34, 8);
+    ctx.fillRect(14, 4, 6, 10);
+    ctx.strokeRect(14, 4, 6, 10);
+    ctx.fillRect(23, 4, 6, 13);
+    ctx.strokeRect(23, 4, 6, 13);
+    ctx.restore();
+  } else if (s.hover && !LEGO_PALETTE[s.selected].spawn) {
     ctx.strokeStyle = LEGO_PALETTE[s.selected].erase ? '#ef4444' : '#ffffff';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(s.hover.col * TILE + 1, s.hover.row * TILE + 1, TILE - 2, TILE - 2);
@@ -746,10 +775,22 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.textBaseline = 'middle';
       ctx.fillText('👑', sx + hb.slotW * 0.5, sy + 15);
     } else if (def.key) {
-      ctx.font = '800 17px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🔑', sx + hb.slotW * 0.5, sy + 15);
+      // Crisp bright drawn golden key icon right on the hotbar button!
+      ctx.save();
+      ctx.translate(sx + hb.slotW * 0.5, sy + 16);
+      ctx.rotate(-0.4);
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-8, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(-2, -2, 16, 4);
+      ctx.strokeRect(-2, -2, 16, 4);
+      ctx.fillRect(8, 2, 3, 5);
+      ctx.fillRect(12, 2, 3, 6);
+      ctx.restore();
     } else if (def.jail) {
       ctx.font = '800 17px sans-serif';
       ctx.textAlign = 'center';
