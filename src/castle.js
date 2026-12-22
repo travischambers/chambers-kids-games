@@ -221,6 +221,14 @@ export function updateCastle(castle, effects, dt) {
   const archerLines = ['FIRE!', 'HOLD THE WALL!', 'TAKE THAT!', 'FOR THE CASTLE!', 'NICE SHOT!'];
   const enemyLines = ['GRAAAH!', 'SMASH!', 'RAWR!', 'ATTACK!', 'CHAAARGE!'];
 
+    // Auto-respawn either player-controlled Hero Archer if somehow missing!
+  if (!castle.archers.some((a) => a.ctrl === 'arrows')) {
+    castle.archers.unshift({ hero: true, ctrl: 'arrows', x: 122, y: h * 0.36, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#38bdf8' });
+  }
+  if (!castle.archers.some((a) => a.ctrl === 'wasd')) {
+    castle.archers.unshift({ hero: true, ctrl: 'wasd', x: 122, y: h * 0.64, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#fbbf24' });
+  }
+
   // Update ALL castle tower archers (ONLY attack from inside the castle!)
   for (let i = castle.archers.length - 1; i >= 0; i--) {
     const ar = castle.archers[i];
@@ -334,10 +342,12 @@ export function updateCastle(castle, effects, dt) {
           }
         }
         const ar = castle.archers[nearIdx];
-        ar.hp -= dmg * 2.5;
-        if (ar.hp <= 0) {
-          spawnBurst(effects, ar.x, ar.y, '#f87171', 12);
-          castle.archers.splice(nearIdx, 1);
+        if (!ar.hero) {
+          ar.hp -= dmg * 2.5;
+          if (ar.hp <= 0) {
+            spawnBurst(effects, ar.x, ar.y, '#f87171', 12);
+            castle.archers.splice(nearIdx, 1);
+          }
         }
       }
 
@@ -380,10 +390,10 @@ export function updateCastle(castle, effects, dt) {
     for (let j = castle.archers.length - 1; j >= 0; j--) {
       const ar = castle.archers[j];
       if (Math.hypot(a.x - ar.x, a.y - ar.y) < 18) {
-        ar.hp -= 15;
+        if (!ar.hero) ar.hp -= 15;
         spawnBurst(effects, a.x, a.y, '#ef4444', 6);
         castle.enemyArrows.splice(i, 1);
-        if (ar.hp <= 0) {
+        if (!ar.hero && ar.hp <= 0) {
           spawnBurst(effects, ar.x, ar.y, '#f87171', 12);
           castle.archers.splice(j, 1);
           if (castle.archers.length === 0) castle.gameOver = true;
