@@ -20,7 +20,8 @@ export function createCoasterState(box) {
     keys: new Set(),
     dragIdx: -1,
     hasLoop: true,
-    loopAt: 0.52, // fractional position of the 360° loop along the track
+    camX: 0,
+    worldW: 4200,
     buttons: [],
     clouds: [
       { x: 0.14, y: 0.14, r: 34, v: 9 },
@@ -36,27 +37,36 @@ export function createCoasterState(box) {
 }
 
 export function resetCoaster(s, box) {
-  const w = Math.max(600, box.width);
   const h = Math.max(400, box.height);
-  const left = box.left + 44;
-  const right = box.right - 44;
-  const span = right - left;
+  const worldW = Math.max(3600, box.width * 3.4);
+  s.worldW = worldW;
+  const left = 60;
+  const span = worldW - 120;
   const base = box.bottom - 92;
 
   s.hasLoop = true;
   s.nodes = [
     { x: left + span * 0.0, y: base - 20 },
-    { x: left + span * 0.12, y: base - h * 0.54 }, // giant lift hill crest!
-    { x: left + span * 0.27, y: base - 10 }, // steep first drop!
-    { x: left + span * 0.41, y: base - h * 0.34 }, // camelback hill
-    { x: left + span * 0.56, y: base - 8 }, // loop valley
-    { x: left + span * 0.71, y: base - h * 0.4 }, // soaring second hill
-    { x: left + span * 0.85, y: base - 16 }, // swoop down
+    { x: left + span * 0.06, y: base - h * 0.58 }, // giant first lift hill!
+    { x: left + span * 0.13, y: base - 8 }, // mega drop!
+    { x: left + span * 0.19, y: base - h * 0.42 }, // camelback 1
+    { x: left + span * 0.26, y: base - 6 }, // loop 1 valley
+    { x: left + span * 0.33, y: base - h * 0.32 }, // bunny hop 1
+    { x: left + span * 0.39, y: base - 24 },
+    { x: left + span * 0.45, y: base - h * 0.46 }, // big hill 2
+    { x: left + span * 0.52, y: base - 10 },
+    { x: left + span * 0.58, y: base - h * 0.62 }, // SUPER SKY PEAK!
+    { x: left + span * 0.66, y: base - 6 }, // giant plunge into loop 2!
+    { x: left + span * 0.74, y: base - h * 0.36 }, // airtime hill
+    { x: left + span * 0.81, y: base - 20 },
+    { x: left + span * 0.88, y: base - h * 0.48 }, // final big hill
+    { x: left + span * 0.94, y: base - 12 }, // swoop down
     { x: left + span * 1.0, y: base - 24 }, // station return
   ];
   rebuildSamples(s);
   s.s = 0;
-  s.speed = 180;
+  s.camX = 0;
+  s.speed = 240;
   s.lastLoopIdx = -1;
 }
 
@@ -116,22 +126,29 @@ export function rebuildSamples(s) {
   }
   pts.push({ ...n[n.length - 1] });
 
-  // Inject a thrilling 360° circular loop-de-loop near the middle valley!
-  if (s.hasLoop && pts.length > 30) {
-    const loopCenterIdx = Math.floor(pts.length * 0.57);
-    const anchor = pts[loopCenterIdx];
-    const loopR = 72;
-    const loopPts = [];
-    const steps = 38;
-    for (let k = 0; k <= steps; k++) {
-      const a = Math.PI * 0.5 - (k / steps) * Math.PI * 2;
-      loopPts.push({
-        x: anchor.x + Math.cos(a) * loopR,
-        y: anchor.y - loopR + Math.sin(a) * loopR,
-        isLoop: true,
-      });
+  // Inject TWO 360° loops + a GIANT 360° MEGA LOOP at the end!
+  if (s.hasLoop && pts.length > 60) {
+    const loopSpecs = [
+      { frac: 0.93, r: 118 }, // HUGE finale loop at the end!
+      { frac: 0.68, r: 78 },
+      { frac: 0.26, r: 76 },
+    ]; // back-to-front so indices stay exact!
+    for (const spec of loopSpecs) {
+      const loopCenterIdx = Math.floor(pts.length * spec.frac);
+      const anchor = pts[loopCenterIdx];
+      const loopR = spec.r;
+      const loopPts = [];
+      const steps = 46;
+      for (let k = 0; k <= steps; k++) {
+        const a = Math.PI * 0.5 - (k / steps) * Math.PI * 2;
+        loopPts.push({
+          x: anchor.x + Math.cos(a) * loopR,
+          y: anchor.y - loopR + Math.sin(a) * loopR,
+          isLoop: true,
+        });
+      }
+      pts.splice(loopCenterIdx, 1, ...loopPts);
     }
-    pts.splice(loopCenterIdx, 1, ...loopPts);
   }
 
   // Compute cumulative arc length & tangent angle
@@ -202,11 +219,12 @@ export function setupCoasterInput(canvas, state) {
       }
     }
 
-    // Drag nearest track control node!
+    // Drag nearest track control node (convert screen X to world X!)
+    const wx = pt.x + (s.camX || 0);
     let best = -1;
-    let bestD = 32;
+    let bestD = 34;
     for (let i = 0; i < s.nodes.length; i++) {
-      const d = Math.hypot(s.nodes[i].x - pt.x, s.nodes[i].y - pt.y);
+      const d = Math.hypot(s.nodes[i].x - wx, s.nodes[i].y - pt.y);
       if (d < bestD) {
         bestD = d;
         best = i;
@@ -223,13 +241,14 @@ export function setupCoasterInput(canvas, state) {
     const s = state.coaster;
     if (s.dragIdx === -1) return;
     const pt = getPos(e);
+    const wx = pt.x + (s.camX || 0);
     const box = state.box;
     const node = s.nodes[s.dragIdx];
     node.y = Math.max(box.top + 60, Math.min(box.bottom - 90, pt.y));
     if (s.dragIdx > 0 && s.dragIdx < s.nodes.length - 1) {
       const minX = s.nodes[s.dragIdx - 1].x + 48;
       const maxX = s.nodes[s.dragIdx + 1].x - 48;
-      node.x = Math.max(minX, Math.min(maxX, pt.x));
+      node.x = Math.max(minX, Math.min(maxX, wx));
     }
     rebuildSamples(s);
   });
@@ -281,6 +300,14 @@ export function updateCoaster(s, effects, dt) {
 
   const prevS = s.s;
   s.s = (s.s + s.speed * dt) % s.totalLen;
+
+  // Smooth scrolling camera follows the lead coaster car!
+  const newHead = sampleAt(s, s.s);
+  const viewW = Math.max(400, window.innerWidth);
+  const targetCam = Math.max(0, Math.min((s.worldW || 3600) - viewW, newHead.x - viewW * 0.42));
+  if (s.dragIdx === -1) {
+    s.camX = (s.camX || 0) + (targetCam - (s.camX || 0)) * Math.min(1, dt * 6);
+  }
 
   // Exciting whoosh & confetti when looping or blasting over the finish!
   if (s.s < prevS) {
@@ -339,6 +366,10 @@ export function renderCoaster(ctx, width, height, box, s, effects) {
 
   ctx.fillStyle = '#16a34a';
   ctx.fillRect(0, groundY, width, height - groundY);
+
+  // Scroll the world camera so kids race across the huge roller coaster!
+  ctx.save();
+  ctx.translate(-(s.camX || 0), 0);
 
   // 2. Crisp steel support pillars under the track
   if (s.samples.length > 0) {
@@ -454,6 +485,9 @@ export function renderCoaster(ctx, width, height, box, s, effects) {
     }
     ctx.restore();
   }
+
+  // Exit scrolling world camera before drawing the HUD!
+  ctx.restore();
 
   // 7. Top title & speed badge
   ctx.save();
