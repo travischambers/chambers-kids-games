@@ -24,11 +24,11 @@ export const CONFIG = {
 
   // Player nameplates scattered anywhere inside the grid
   nameplates: [
-    { id: 'rocky', name: 'Rocky', color: '#5ce1e6' },
-    { id: 'ava', name: 'Ava', color: '#a78bfa', font: 'italic 700 28px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive' },
-    { id: 'archie', name: 'Archie', color: '#ffd166' },
-    { id: 'stella', name: 'Stella', color: '#6ee7b7' },
-    { id: 'caroline', name: 'Caroline', color: '#fb923c' },
+    { id: 'rocky', name: 'Rocky', color: '#00b4d8', bg: '#087f9b', textColor: '#f0fdff' },
+    { id: 'ava', name: 'Ava', color: '#ff4fa3', bg: '#d92682', textColor: '#fff5fa', font: 'italic 700 28px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive' },
+    { id: 'archie', name: 'Archie', color: '#ffd166', bg: '#d98a00', textColor: '#fffdf2' },
+    { id: 'stella', name: 'Stella', color: '#34d399', bg: '#0d8f62', textColor: '#f2fff9' },
+    { id: 'caroline', name: 'Caroline', color: '#fb923c', bg: '#d95d16', textColor: '#fff8f2' },
   ],
 
   // Layout & enclosure geometry

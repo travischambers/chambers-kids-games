@@ -223,17 +223,20 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
       ctx.stroke();
     } else {
       ctx.shadowColor = np.color;
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = 'rgba(13, 25, 50, 0.9)';
+      ctx.shadowBlur = 16;
+      const boxGrad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      boxGrad.addColorStop(0, np.color);
+      boxGrad.addColorStop(1, np.bg || np.color);
+      ctx.fillStyle = boxGrad;
       ctx.fill();
-      ctx.strokeStyle = np.color;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
     ctx.shadowBlur = 0;
     ctx.font = np.font || '700 20px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
-    ctx.fillStyle = isWinner ? '#ffe599' : '#f4f8ff';
+    ctx.fillStyle = isWinner ? '#ffe599' : (np.textColor || '#ffffff');
     ctx.fillText(np.name, cx, cy + (np.font ? 2 : 1));
 
     ctx.restore();
