@@ -265,8 +265,8 @@ export function updateBasketball(bball, effects, dt) {
 
   // Update all 8 basketball players (2 human + 6 lively AI teammates!)
   const humanSpeed = 340;
-  const playerGravity = 1150;
-  const jumpVel = -540;
+  const playerGravity = 1020;
+  const jumpVel = -620;
 
   for (let i = 0; i < bball.players.length; i++) {
     const p = bball.players[i];
@@ -335,8 +335,8 @@ export function updateBasketball(bball, effects, dt) {
         p.bumpCooldown = 0.24;
         p.jumpAnim = 0.9;
         const shotDir = p.id === 'red' ? 1 : -1;
-        ball.vx = p.vx * 0.65 + shotDir * (230 + Math.random() * 140);
-        ball.vy = Math.min(-350, p.vy * 0.55 - 290 - Math.random() * 70);
+        ball.vx = p.vx * 0.55 + shotDir * (220 + Math.random() * 140);
+        ball.vy = Math.min(-520, p.vy * 0.65 - 420 - Math.random() * 90);
         ball.vAngle = ball.vx * 0.015;
         ball.shotStartX = p.x;
         audio.playBounce(420, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
@@ -344,8 +344,8 @@ export function updateBasketball(bball, effects, dt) {
     }
   }
 
-  // Update both basketballs
-  const gravity = 980;
+  // Update both basketballs (floatier gravity for loftier high-arc shots!)
+  const gravity = 680;
   for (const ball of bball.balls) {
     if (ball.swishCooldown > 0) ball.swishCooldown -= dt;
     if (bball.draggedBall === ball) continue;
@@ -411,7 +411,7 @@ export function updateBasketball(bball, effects, dt) {
     // Detect swish through either hoop
     if (ball.swishCooldown <= 0 && ball.vy > 0 && prevY < leftHoop.rimY && ball.y >= leftHoop.rimY) {
       const checkHoop = (hoop, sideKey, color) => {
-        if (Math.abs(ball.x - hoop.rimX) <= hoop.rimRadius + 6) {
+        if (Math.abs(ball.x - hoop.rimX) <= hoop.rimRadius + 14) {
           const isThree = Math.abs((ball.shotStartX ?? rect.cx) - hoop.rimX) > threePtRadius;
           const pts = isThree ? 3 : 2;
           bball.scores[sideKey] += pts;
