@@ -128,6 +128,36 @@ class AudioEngine {
   }
 
   /**
+   * Crunchy crack sound when a nameplate loses a life and crumbles.
+   */
+  playCrack(livesLeft = 2) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    // Short descending crack thump
+    const osc = this.ctx.createOscillator();
+    osc.type = 'square';
+    const startFreq = livesLeft === 2 ? 290 : 220;
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  /**
    * Big satisfying explosion boom when a name gets hit!
    */
   playOut() {

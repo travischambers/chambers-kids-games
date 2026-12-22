@@ -98,13 +98,25 @@ function layoutNameplates(rescatter = false) {
 function initNameplates() {
   state.nameplates = CONFIG.nameplates.map((cfg) => ({
     ...cfg,
+    lives: 3,
+    maxLives: 3,
+    hitCooldown: 0,
+    wobble: 0,
     out: false,
     relX: null,
     relY: null,
-    rect: { x: 0, y: 0, w: 122, h: 44 },
+    rect: { x: 0, y: 0, w: 122, h: 48 },
   }));
   state.winner = null;
   layoutNameplates(true);
+}
+
+function updateNameplates(dt) {
+  for (let i = 0; i < state.nameplates.length; i++) {
+    const np = state.nameplates[i];
+    if (np.hitCooldown > 0) np.hitCooldown = Math.max(0, np.hitCooldown - dt);
+    if (np.wobble > 0) np.wobble = Math.max(0, np.wobble - dt * 2.6);
+  }
 }
 
 function checkNameplateHits() {
@@ -118,7 +130,7 @@ function checkNameplateHits() {
 
     for (let i = 0; i < state.nameplates.length; i++) {
       const np = state.nameplates[i];
-      if (np.out) continue;
+      if (np.out || np.hitCooldown > 0) continue;
       const rect = np.rect;
 
       const closestX = Math.max(rect.x, Math.min(pos.x, rect.x + rect.w));
@@ -126,16 +138,30 @@ function checkNameplateHits() {
       const dist = Math.hypot(pos.x - closestX, pos.y - closestY);
 
       if (dist <= r) {
-        np.out = true;
-        spawnExplosion(state.effects, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, np.color);
-        audio.playOut();
+        np.lives = Math.max(0, (np.lives ?? 3) - 1);
+        np.hitCooldown = 0.55;
+        np.wobble = 1;
 
-        const remaining = state.nameplates.filter((p) => !p.out);
-        if (remaining.length === 1) {
-          state.winner = remaining[0];
-          const wr = state.winner.rect;
-          spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 32);
-          audio.playWinner();
+        const cx = rect.x + rect.w * 0.5;
+        const cy = rect.y + rect.h * 0.5;
+
+        if (np.lives <= 0) {
+          np.out = true;
+          spawnExplosion(state.effects, cx, cy, np.color);
+          audio.playOut();
+
+          const remaining = state.nameplates.filter((p) => !p.out);
+          if (remaining.length === 1) {
+            state.winner = remaining[0];
+            const wr = state.winner.rect;
+            spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 32);
+            audio.playWinner();
+          }
+        } else {
+          // Crumble effect: chip off colorful rubble pieces + shake!
+          state.effects.shake = Math.min(20, state.effects.shake + (np.lives === 1 ? 8 : 5));
+          spawnBurst(state.effects, closestX, closestY, np.color, np.lives === 1 ? 20 : 12);
+          audio.playCrack(np.lives);
         }
         break;
       }
@@ -144,14 +170,23 @@ function checkNameplateHits() {
 }
 
 function handleCollision({ entity, side, x, y, speed }) {
-  const normIntensity = Math.max(0.35, Math.min(1.4, speed / 480));
+  // Speed up the ball every time it hits a wall!
+  if (entity.type === 'ball' && !entity.isGrabbed && CONFIG.physics.wallSpeedupPerHit > 0) {
+    entity.targetSpeed = Math.min(
+      CONFIG.physics.maxSpeed,
+      (entity.targetSpeed || speed) + CONFIG.physics.wallSpeedupPerHit
+    );
+  }
+
+  const effectiveSpeed = entity.targetSpeed || speed;
+  const normIntensity = Math.max(0.35, Math.min(1.4, effectiveSpeed / 480));
   entity.pulseScale = Math.min(1, 0.55 + normIntensity * 0.35);
 
   spawnImpactPulse(state.effects, x, y, side, normIntensity);
 
   // Subtle stereo pan matching horizontal impact position inside the box
   const pan = state.box.width > 0 ? ((x - state.box.cx) / (state.box.width * 0.5)) * 0.75 : 0;
-  audio.playBounce(speed, pan, side);
+  audio.playBounce(effectiveSpeed, pan, side);
 }
 
 function sizeCanvas() {
@@ -288,6 +323,7 @@ function init() {
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
         stepPhysics(state.physics, state.entities);
+        updateNameplates(fixedDtSec);
         checkNameplateHits();
         state.simTimeSec += fixedDtSec;
         updateEvents(state, fixedDtSec, state.simTimeSec);

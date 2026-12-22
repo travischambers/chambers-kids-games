@@ -206,11 +206,53 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
     const r = np.rect;
     const cx = r.x + r.w * 0.5;
     const cy = r.y + r.h * 0.5;
+    const damage = (np.maxLives || 3) - (np.lives ?? 3); // 0 = intact, 1 = cracked, 2 = crumbling
+    const wobble = np.wobble || 0;
 
     ctx.save();
+    // Slight shake/tilt as it takes damage or gets hit
+    if (wobble > 0.01 || damage > 0) {
+      ctx.translate(cx, cy);
+      const tilt = (damage === 1 ? -0.04 : damage === 2 ? 0.08 : 0) + Math.sin(nowSec * 55) * wobble * 0.16;
+      const shakeX = Math.sin(nowSec * 68) * wobble * 5;
+      ctx.translate(shakeX, 0);
+      ctx.rotate(tilt);
+      ctx.translate(-cx, -cy);
+    }
+
     const radius = 12;
     ctx.beginPath();
-    ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+    if (damage === 2) {
+      // Heavily chipped/crumbling polygon silhouette
+      ctx.moveTo(r.x + 8, r.y + 4);
+      ctx.lineTo(r.x + r.w * 0.35, r.y);
+      ctx.lineTo(r.x + r.w * 0.52, r.y + 6);
+      ctx.lineTo(r.x + r.w - 10, r.y + 2);
+      ctx.lineTo(r.x + r.w, r.y + 14);
+      ctx.lineTo(r.x + r.w - 6, r.y + r.h * 0.55);
+      ctx.lineTo(r.x + r.w - 2, r.y + r.h - 6);
+      ctx.lineTo(r.x + r.w * 0.65, r.y + r.h);
+      ctx.lineTo(r.x + r.w * 0.42, r.y + r.h - 7);
+      ctx.lineTo(r.x + 12, r.y + r.h - 2);
+      ctx.lineTo(r.x + 2, r.y + r.h - 12);
+      ctx.lineTo(r.x + 6, r.y + r.h * 0.45);
+      ctx.closePath();
+    } else if (damage === 1) {
+      // Lightly chipped corner silhouette
+      ctx.moveTo(r.x + radius, r.y);
+      ctx.lineTo(r.x + r.w - 14, r.y);
+      ctx.lineTo(r.x + r.w - 6, r.y + 7);
+      ctx.lineTo(r.x + r.w, r.y + 14);
+      ctx.lineTo(r.x + r.w, r.y + r.h - radius);
+      ctx.quadraticCurveTo(r.x + r.w, r.y + r.h, r.x + r.w - radius, r.y + r.h);
+      ctx.lineTo(r.x + radius, r.y + r.h);
+      ctx.quadraticCurveTo(r.x, r.y + r.h, r.x, r.y + r.h - radius);
+      ctx.lineTo(r.x, r.y + radius);
+      ctx.quadraticCurveTo(r.x, r.y, r.x + radius, r.y);
+      ctx.closePath();
+    } else {
+      ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+    }
 
     if (isWinner) {
       const pulse = 0.7 + 0.3 * Math.sin(nowSec * 6);
@@ -222,22 +264,69 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
       ctx.lineWidth = 2.5;
       ctx.stroke();
     } else {
+      ctx.globalAlpha = damage === 2 ? 0.78 : damage === 1 ? 0.9 : 1;
       ctx.shadowColor = np.color;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = damage === 2 ? 6 : 16;
       const boxGrad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
       boxGrad.addColorStop(0, np.color);
       boxGrad.addColorStop(1, np.bg || np.color);
       ctx.fillStyle = boxGrad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeStyle = wobble > 0.2 ? '#ffffff' : 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Draw dark jagged crack lines when damaged
+    if (damage >= 1 && !isWinner) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(8, 14, 28, 0.85)';
+      ctx.lineWidth = damage === 2 ? 2.6 : 1.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      // First crack (top-right inward)
+      ctx.moveTo(r.x + r.w - 18, r.y + 1);
+      ctx.lineTo(r.x + r.w - 28, r.y + 14);
+      ctx.lineTo(r.x + r.w - 22, r.y + 24);
+      ctx.lineTo(r.x + r.w - 34, r.y + 34);
+      if (damage === 2) {
+        // Major second crack across the left/center
+        ctx.moveTo(r.x + 16, r.y + 2);
+        ctx.lineTo(r.x + 30, r.y + 18);
+        ctx.lineTo(r.x + 24, r.y + 29);
+        ctx.lineTo(r.x + 42, r.y + r.h - 2);
+        // Horizontal fracture branch
+        ctx.moveTo(r.x + 30, r.y + 18);
+        ctx.lineTo(r.x + 62, r.y + 22);
+        ctx.lineTo(r.x + 74, r.y + 15);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.shadowBlur = 0;
     ctx.font = np.font || '700 20px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
     ctx.fillStyle = isWinner ? '#ffe599' : (np.textColor || '#ffffff');
-    ctx.fillText(np.name, cx, cy + (np.font ? 2 : 1));
+    ctx.fillText(np.name, cx, cy + (np.font ? 1 : -1));
+
+    // Three tiny life dots along the bottom edge
+    const maxLives = np.maxLives || 3;
+    const lives = np.lives ?? 3;
+    const dotGap = 11;
+    const startX = cx - ((maxLives - 1) * dotGap) * 0.5;
+    const dotY = r.y + r.h - 7;
+    for (let d = 0; d < maxLives; d++) {
+      ctx.beginPath();
+      ctx.arc(startX + d * dotGap, dotY, 3, 0, Math.PI * 2);
+      if (d < lives) {
+        ctx.fillStyle = isWinner ? '#ffe599' : '#ffffff';
+      } else {
+        ctx.fillStyle = 'rgba(10, 16, 30, 0.5)';
+      }
+      ctx.fill();
+    }
 
     ctx.restore();
   }

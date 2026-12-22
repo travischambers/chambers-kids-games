@@ -53,7 +53,8 @@ export const CONFIG = {
     velocityIterations: 6,
     maintainSpeed: true,
     minSpeed: 180, // px/s
-    maxSpeed: 1600, // px/s
+    maxSpeed: 1350, // px/s
+    wallSpeedupPerHit: 32, // px/s added each time the ball hits a wall
   },
 
   // Initial red ball
