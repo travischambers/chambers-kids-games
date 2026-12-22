@@ -109,7 +109,13 @@ export function resetLego(s) {
   s.units.push(makeUnit('catapult', mid * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid - 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid + 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  // Ready to build! Click +Orc or +Troll on the hotbar to send the invasion when you're ready!
+  // Ready to battle! Send an awesome wave of 14 Orcs, 2 Trolls & the crowned Orc King!
+  for (let i = 0; i < 14; i++) {
+    s.units.push(makeUnit('orc', (cols - 1 - (i % 7) * 1.1) * TILE, groundY - 22 - Math.floor(i / 7) * 28));
+  }
+  s.units.push(makeUnit('troll', (cols - 3) * TILE, groundY - 36));
+  s.units.push(makeUnit('troll', (cols - 6) * TILE, groundY - 36));
+  s.units.push(makeUnit('orcking', (cols - 4.5) * TILE, groundY - 30));
 }
 
 function makeUnit(team, x, y) {
