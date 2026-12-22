@@ -22,3 +22,4 @@
 | 18 | `One Big Basketball` | Only one ball | Kept a single slightly larger classic orange basketball so all 8 players battle for the same ball. |
 | 19 | `Giant 9v9 Robot Squads` | Add five more teammates | Added 5 more robot teammates to each team (9v9 total) with spread-out chase offsets so robots don't stack on top of each other. |
 | 20 | `1v1 Super-Jump Showdown` | 1-on-1 only + jump way higher | Switched back to a crisp 1-on-1 showdown (#1 Red on WASD vs #1 Blue on Arrows) and boosted jump velocity so both players can leap way higher toward the rims. |
+| 21 | `Sky-High Slam Dunks` | Jump even higher + slam dunks | Boosted jump velocity even higher and added a boom-shaking SLAM DUNK! when touching the ball mid-air near the rival rim, with confetti burst and explosion sound. |

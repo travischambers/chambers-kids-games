@@ -250,9 +250,9 @@ export function updateBasketball(bball, effects, dt) {
   }
 
   // Update all 8 basketball players (2 human + 6 lively AI teammates!)
-  const humanSpeed = 360;
-  const playerGravity = 980;
-  const jumpVel = -860;
+  const humanSpeed = 380;
+  const playerGravity = 900;
+  const jumpVel = -980;
 
   for (let i = 0; i < bball.players.length; i++) {
     const p = bball.players[i];
@@ -314,21 +314,49 @@ export function updateBasketball(bball, effects, dt) {
       p.onGround = true;
     }
 
-    // Bump / shoot any basketball when a player touches it!
+    // Bump, shoot, OR SLAM DUNK when a player touches the ball!
     for (const ball of bball.balls) {
       if (bball.draggedBall === ball || p.bumpCooldown > 0) continue;
       const dx = ball.x - p.x;
       const dy = ball.y - (p.y - 8);
       const dist = Math.hypot(dx, dy);
-      if (dist <= ball.radius + 36) {
+      if (dist <= ball.radius + 38) {
         p.bumpCooldown = 0.24;
-        p.jumpAnim = 0.9;
-        const shotDir = p.id === 'red' ? 1 : -1;
-        ball.vx = p.vx * 0.55 + shotDir * (220 + Math.random() * 140);
-        ball.vy = Math.min(-520, p.vy * 0.65 - 420 - Math.random() * 90);
-        ball.vAngle = ball.vx * 0.015;
-        ball.shotStartX = p.x;
-        audio.playBounce(420, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
+        p.jumpAnim = 1;
+
+        const targetHoop = p.id === 'red' ? rightHoop : leftHoop;
+        const sideKey = p.id === 'red' ? 'left' : 'right';
+        const nearRim = !p.onGround && Math.hypot(p.x - targetHoop.rimX, p.y - targetHoop.rimY) < 115;
+
+        if (nearRim && ball.swishCooldown <= 0) {
+          // BOOM — SLAM DUNK!
+          ball.x = targetHoop.rimX;
+          ball.y = targetHoop.rimY + 10;
+          ball.vx = (p.id === 'red' ? 1 : -1) * 40;
+          ball.vy = 560;
+          ball.swishCooldown = 0.9;
+          bball.scores[sideKey] += 2;
+          effects.shake = 16;
+          spawnBurst(effects, targetHoop.rimX, targetHoop.rimY, p.color, 36);
+          spawnBurst(effects, targetHoop.rimX, targetHoop.rimY, '#ffd166', 24);
+          audio.playOut();
+          audio.playWinner();
+          bball.popTexts.push({
+            x: targetHoop.rimX,
+            y: targetHoop.rimY - 36,
+            text: 'SLAM DUNK! +2',
+            color: '#ffe599',
+            age: 0,
+            duration: 1.1,
+          });
+        } else {
+          const shotDir = p.id === 'red' ? 1 : -1;
+          ball.vx = p.vx * 0.55 + shotDir * (220 + Math.random() * 140);
+          ball.vy = Math.min(-520, p.vy * 0.65 - 420 - Math.random() * 90);
+          ball.vAngle = ball.vx * 0.015;
+          ball.shotStartX = p.x;
+          audio.playBounce(420, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
+        }
       }
     }
   }
