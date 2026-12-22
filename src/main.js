@@ -108,11 +108,13 @@ function initNameplates() {
     relY: null,
     orbitAngle: (idx * Math.PI * 2) / 5,
     orbitSpeed: 1.55 + (idx % 2) * 0.35,
-    shields: [
-      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
-      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
-      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
-    ],
+    shields: Array.from({ length: 5 }, () => ({
+      active: true,
+      respawnTimer: 0,
+      radius: 8,
+      x: 0,
+      y: 0,
+    })),
     rect: { x: 0, y: 0, w: 122, h: 48 },
   }));
   state.winner = null;
@@ -162,8 +164,8 @@ function checkNameplateHits() {
       const np = state.nameplates[i];
       if (np.out) continue;
 
-      // Stella's rule: each ball can ONLY interact with its own person!
-      if (entity.ownerId && entity.ownerId !== np.id) continue;
+      // Your own ball is safe — anyone ELSE'S ball can hit you (or your shields)!
+      if (entity.ownerId && entity.ownerId === np.id) continue;
 
       // Archie's rule: orbiting shield balls block and bounce away incoming hits!
       if (np.shields) {
@@ -212,10 +214,13 @@ function checkNameplateHits() {
           spawnExplosion(state.effects, cx, cy, np.color);
           audio.playOut();
 
-          // Remove the eliminated player's ball too!
-          removeEntityBody(state.physics, entity);
-          state.entities.splice(e, 1);
-          e--;
+          // Remove the eliminated player's own ball too!
+          const ownerBallIdx = state.entities.findIndex((b) => b.ownerId === np.id);
+          if (ownerBallIdx !== -1) {
+            removeEntityBody(state.physics, state.entities[ownerBallIdx]);
+            state.entities.splice(ownerBallIdx, 1);
+            if (ownerBallIdx <= e) e--;
+          }
 
           const remaining = state.nameplates.filter((p) => !p.out);
           if (remaining.length === 1) {
