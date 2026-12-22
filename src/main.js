@@ -61,7 +61,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'builder', // 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'race', // 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],

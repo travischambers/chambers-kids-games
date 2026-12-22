@@ -167,31 +167,7 @@ export function setupBuilderInput(canvas, state) {
         spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, oldDef?.color || '#cbd5e1', 8);
         audio.playCrack(1);
       }
-    } else if (a.type === 'lion') {
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(-19, -22, 36, 17);
-    ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-19, -18);
-    ctx.lineTo(-27, -26);
-    ctx.stroke();
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(8, -30, 18, 22);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(14, -26, 12, 14);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(21, -23, 3, 3);
-    ctx.fillStyle = '#b45309';
-    ctx.fillRect(-15, -5, 5, 6);
-    ctx.fillRect(10, -5, 5, 6);
-    if (a.nomTimer > 0) {
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('NOM!', 0, -34);
-    }
-  } else {
+    } else {
       if (b.blocks.get(key) !== tool.id) {
         b.blocks.set(key, tool.id);
         spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, tool.top, 5);
@@ -425,31 +401,7 @@ export function renderBuilder(ctx, width, height, box, b, effects) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🚽', sx + hb.slotW * 0.5, sy + 16);
-    } else if (a.type === 'lion') {
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(-19, -22, 36, 17);
-    ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-19, -18);
-    ctx.lineTo(-27, -26);
-    ctx.stroke();
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(8, -30, 18, 22);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(14, -26, 12, 14);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(21, -23, 3, 3);
-    ctx.fillStyle = '#b45309';
-    ctx.fillRect(-15, -5, 5, 6);
-    ctx.fillRect(10, -5, 5, 6);
-    if (a.nomTimer > 0) {
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('NOM!', 0, -34);
-    }
-  } else {
+    } else {
       drawBlock(ctx, sx + hb.slotW * 0.5 - 11, sy + 5, 22, def);
     }
 
