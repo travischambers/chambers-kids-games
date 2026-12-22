@@ -14,6 +14,7 @@ import {
 } from './physics.js';
 import { renderScene } from './renderer.js';
 import { setupInput } from './input.js';
+import { createRaceState, resetRace, resizeRace, updateRace, renderRace } from './race.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -27,11 +28,13 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
+  mode: 'race', // 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
   nameplates: [],
   winner: null,
+  race: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -343,6 +346,9 @@ function sizeCanvas() {
 
   const newBox = computeBox(viewWidth, viewHeight);
   state.box = newBox;
+  if (state.race) {
+    resizeRace(state.race, newBox);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -350,6 +356,15 @@ function sizeCanvas() {
 }
 
 function resetExperiment() {
+  clearEffects(state.effects);
+  if (state.mode === 'race') {
+    if (!state.race) state.race = createRaceState(state.box);
+    else resetRace(state.race, state.box);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
+
   // Remove existing entity bodies
   for (let i = 0; i < state.entities.length; i++) {
     removeEntityBody(state.physics, state.entities[i]);
@@ -450,6 +465,12 @@ function init() {
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
     const key = event.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
+      if (key.startsWith('arrow')) event.preventDefault();
+      audio.unlock();
+      if (state.race) state.race.keys.add(key);
+    }
+
     if (event.code === 'Space') {
       event.preventDefault();
       audio.unlock();
@@ -462,6 +483,11 @@ function init() {
     } else if (key === 'f') {
       toggleFullscreen();
     }
+  });
+
+  window.addEventListener('keyup', (event) => {
+    const key = event.key.toLowerCase();
+    if (state.race) state.race.keys.delete(key);
   });
 
   // Responsive resizing
@@ -485,21 +511,29 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        stepPhysics(state.physics, state.entities);
-        updateNameplates(fixedDtSec);
-        checkNameplateHits();
-        state.simTimeSec += fixedDtSec;
-        updateEvents(state, fixedDtSec, state.simTimeSec);
-        for (let i = 0; i < state.entities.length; i++) {
-          updateEntityVisuals(state.entities[i], fixedDtSec, state.simTimeSec);
+        if (state.mode === 'race' && state.race) {
+          updateRace(state.race, state.effects, fixedDtSec);
+        } else {
+          stepPhysics(state.physics, state.entities);
+          updateNameplates(fixedDtSec);
+          checkNameplateHits();
+          updateEvents(state, fixedDtSec, state.simTimeSec);
+          for (let i = 0; i < state.entities.length; i++) {
+            updateEntityVisuals(state.entities[i], fixedDtSec, state.simTimeSec);
+          }
         }
+        state.simTimeSec += fixedDtSec;
         updateEffects(state.effects, fixedDtSec);
         state.accumulatorMs -= fixedDtMs;
         steps++;
       }
     }
 
-    renderScene(ctx, viewWidth, viewHeight, state, state.simTimeSec);
+    if (state.mode === 'race' && state.race) {
+      renderRace(ctx, viewWidth, viewHeight, state.box, state.race, state.effects);
+    } else {
+      renderScene(ctx, viewWidth, viewHeight, state, state.simTimeSec);
+    }
     state.rafId = requestAnimationFrame(frame);
   }
 
