@@ -48,3 +48,4 @@
 | 44 | `Knights on Horses!` | Make us have knights on horses | Mounted both hero knights and cavalry reinforcements on galloping armored warhorses with flowing tails and golden saddle blankets! |
 | 45 | `100-Knight Cavalry Formation` | 100 more soldiers lined up with horses | Deployed 3 neat defensive lines of soldiers and cavalry horses right outside the castle gate and raised the multiplying army cap to 100 knights! |
 | 46 | `Wall Archer Formation` | Archers lined up on the castle wall shooting arrows | Added 8 hooded green ranger archers lined up in formation along the stone battlements, firing coordinated golden arrow volleys at approaching orcs and trolls! |
+| 47 | `14-Archer Tower Storm` | Pack more archers onto the towers & faster reinforcements | Doubled the archer wall to 14 hooded archers in two staggered tower rows firing rapid arrow storms, and sped up gate reinforcements to keep the knight army maxed smoothly at 100! |

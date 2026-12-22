@@ -73,14 +73,14 @@ export function resetCastle(castle) {
     }
   }
 
-  // Line up 8 archers on top of the stone castle battlements!
+  // Pack 14 hooded archers all along the stone castle wall & towers!
   castle.archers = [];
-  const archerCount = 8;
+  const archerCount = 14;
   for (let i = 0; i < archerCount; i++) {
     castle.archers.push({
-      x: 118,
-      y: 68 + (i / (archerCount - 1)) * Math.max(180, h - 136),
-      timer: 0.2 + i * 0.12,
+      x: i % 3 === 0 ? 92 : 120, // Two staggered rows for tower depth!
+      y: 62 + (i / (archerCount - 1)) * Math.max(180, h - 124),
+      timer: 0.1 + i * 0.08,
       pull: 0,
     });
   }
@@ -240,10 +240,10 @@ export function updateCastle(castle, effects, dt) {
     castle.spawnTimer = Math.max(2.2, 3.6 - castle.wave * 0.15);
   }
 
-  // Send a steady marching army of knights & cavalry out from the castle gate!
-  castle.reinforceTimer = (castle.reinforceTimer ?? 0.6) - dt;
+  // Send fast cavalry & knight reinforcements pouring out every second!
+  castle.reinforceTimer = (castle.reinforceTimer ?? 0.3) - dt;
   if (castle.reinforceTimer <= 0 && castle.soldiers.length < 100) {
-    castle.reinforceTimer = 0.65;
+    castle.reinforceTimer = 0.35;
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
