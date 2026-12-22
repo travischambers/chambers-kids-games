@@ -34,6 +34,8 @@ export function createMotoState(box) {
     worldW: 4800,
     score: 0,
     groundY: 0,
+    touch: { left: false, right: false, up: false, boost: false },
+    buttons: [],
   };
   resetMoto(s, box);
   return s;
@@ -102,11 +104,38 @@ export function resizeMoto(s, box) {
 }
 
 export function setupMotoInput(canvas, state) {
-  canvas.addEventListener('pointerdown', () => {
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function updateTouch(e, isDown) {
+    if (state.mode !== 'moto' || !state.moto) return;
+    const s = state.moto;
+    if (!s.touch) s.touch = { left: false, right: false, up: false, boost: false };
+    if (!isDown) {
+      s.touch.left = false;
+      s.touch.right = false;
+      s.touch.up = false;
+      s.touch.boost = false;
+      return;
+    }
+    const pt = getPos(e);
+    for (const btn of s.buttons || []) {
+      if (pt.x >= btn.x && pt.x <= btn.x + btn.w && pt.y >= btn.y && pt.y <= btn.y + btn.h) {
+        s.touch[btn.key] = true;
+        e.preventDefault();
+        return;
+      }
+    }
+  }
+  canvas.addEventListener('pointerdown', (e) => {
     if (state.mode !== 'moto' || !state.moto) return;
     audio.unlock();
     canvas.focus?.();
+    updateTouch(e, true);
   });
+  canvas.addEventListener('pointerup', (e) => updateTouch(e, false));
+  canvas.addEventListener('pointercancel', (e) => updateTouch(e, false));
 }
 
 function groundHeightAt(s, x) {
@@ -134,10 +163,11 @@ function addPopup(s, x, y, text, color) {
 export function updateMoto(s, effects, dt) {
   const b = s.bike;
   const keys = s.keys || new Set();
-  const right = keys.has('arrowright') || keys.has('d');
-  const left = keys.has('arrowleft') || keys.has('a');
-  const up = keys.has('arrowup') || keys.has('w');
-  const boost = keys.has('shift') || keys.has('e');
+  const touch = s.touch || {};
+  const right = keys.has('arrowright') || keys.has('d') || touch.right;
+  const left = keys.has('arrowleft') || keys.has('a') || touch.left;
+  const up = keys.has('arrowup') || keys.has('w') || touch.up;
+  const boost = keys.has('shift') || keys.has('e') || touch.boost;
 
   // Snappy arcade acceleration so even a tap launches the bike!
   if (right) {
@@ -442,4 +472,38 @@ export function renderMoto(ctx, width, height, box, s, effects) {
   ctx.textBaseline = 'middle';
   ctx.fillText(`🏍️ STUNT ARENA  •  SCORE: ${s.score}  •  D/→ Gas  •  A/← Backflip  •  W/↑ Jump`, width * 0.5, 33);
   ctx.restore();
+
+  // Big clickable on-screen stunt buttons at bottom (works even without keyboard focus!)
+  s.buttons = [];
+  const touch = s.touch || {};
+  const bDefs = [
+    { key: 'left', label: '◀ BACK / FLIP', color: '#38bdf8' },
+    { key: 'up', label: '▲ JUMP', color: '#facc15' },
+    { key: 'right', label: '▶ GAS / GO', color: '#22c55e' },
+    { key: 'boost', label: '🔥 TURBO', color: '#fb923c' },
+  ];
+  const bw = 136;
+  const bh = 46;
+  const gap = 12;
+  let bx = width * 0.5 - (bDefs.length * bw + (bDefs.length - 1) * gap) * 0.5;
+  const by = height - 62;
+  for (const d of bDefs) {
+    const active = Boolean(touch[d.key]);
+    ctx.save();
+    ctx.fillStyle = active ? d.color : 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = active ? '#0f172a' : '#f8fafc';
+    ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(d.label, bx + bw * 0.5, by + bh * 0.5);
+    ctx.restore();
+    s.buttons.push({ x: bx, y: by, w: bw, h: bh, key: d.key });
+    bx += bw + gap;
+  }
 }
