@@ -61,22 +61,21 @@ export function resetCastle(castle) {
     });
   }
 
-  // Ground army: 2 immortal Hero Knights + Friendly Giant Monster + 18 Golden Knights & Horses!
+  // Ground army: 2 immortal Hero Knights + MASSIVE 45-knight golden cavalry army!
   castle.soldiers = [
-    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 300, y: h * 0.40, hp: 100, maxHp: 100, color: '#38bdf8', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
-    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 300, y: h * 0.60, hp: 100, maxHp: 100, color: '#fbbf24', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
-    { id: 'allyMonster', hero: true, monster: true, x: 360, y: h * 0.50, hp: 1500, maxHp: 1500, color: '#06b6d4', slash: 0, cd: 0, sayText: 'ROAR! TEAM!', sayTimer: 2.0 },
+    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.40, hp: 100, maxHp: 100, color: '#38bdf8', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
+    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.60, hp: 100, maxHp: 100, color: '#fbbf24', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
   ];
 
-  for (let i = 0; i < 18; i++) {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
+  for (let i = 0; i < 45; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
     castle.soldiers.push({
       id: 'k' + i,
       hero: false,
       mounted: i % 3 === 0,
-      x: 205 + col * 42,
-      y: 76 + (row / 8) * Math.max(180, h - 152),
+      x: 190 + col * 38,
+      y: 66 + (row / 14) * Math.max(180, h - 132),
       hp: 65,
       maxHp: 65,
       color: '#f59e0b',
@@ -87,13 +86,12 @@ export function resetCastle(castle) {
     });
   }
 
-  // Opening siege: Orcs, Black Orcs, Trolls, Arrow Demons, Demon Troll Boss & Big Pink Monster!
+  // Opening siege: Orcs, Black Orcs, Trolls, Arrow Demons & Demon Troll Boss! (NO pink monster)
   for (let i = 0; i < 7; i++) {
     spawnEnemy(castle, w - 20 - i * 36, i % 3 === 0 ? 'black' : 'orc');
   }
   spawnEnemy(castle, w - 50, 'arrowdemon');
   spawnEnemy(castle, w - 115, 'troll');
-  spawnEnemy(castle, w - 85, 'pinkmonster');
   spawnEnemy(castle, w - 20, 'demon');
 }
 
@@ -106,7 +104,7 @@ function spawnEnemy(castle, startX = null, forceType = null) {
   const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.08 ? 'pinkmonster' : roll < 0.14 ? 'demon' : roll < 0.30 ? 'arrowdemon' : roll < 0.56 ? 'troll' : roll < 0.80 ? 'black' : 'orc');
+  const kind = forceType || (roll < 0.06 ? 'demon' : roll < 0.24 ? 'arrowdemon' : roll < 0.54 ? 'troll' : roll < 0.78 ? 'black' : 'orc');
   const isPink = kind === 'pinkmonster';
   const isDemon = kind === 'demon';
   const isArrowDemon = kind === 'arrowdemon';
@@ -259,10 +257,10 @@ export function updateCastle(castle, effects, dt) {
     castle.spawnTimer = Math.max(2.4, 3.6 - castle.wave * 0.14);
   }
 
-  // Reinforce ground knights steadily from the castle gate!
+  // Reinforce ground knights rapidly from the castle gate!
   castle.reinforceTimer -= dt;
-  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 55) {
-    castle.reinforceTimer = 1.6;
+  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 75) {
+    castle.reinforceTimer = 0.7;
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
