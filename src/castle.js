@@ -90,6 +90,7 @@ export function resetCastle(castle) {
   spawnEnemy(castle, w - 95, 'arrowdemon');
   spawnEnemy(castle, w - 135, 'troll');
   spawnEnemy(castle, w - 20, 'demon');
+  spawnEnemy(castle, w - 85, 'pinkmonster');
 }
 
 export function resizeCastle(castle) {
@@ -101,23 +102,25 @@ function spawnEnemy(castle, startX = null, forceType = null) {
   const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.06 ? 'demon' : roll < 0.28 ? 'arrowdemon' : roll < 0.56 ? 'troll' : roll < 0.80 ? 'black' : 'orc');
+  const kind = forceType || (roll < 0.08 ? 'pinkmonster' : roll < 0.14 ? 'demon' : roll < 0.34 ? 'arrowdemon' : roll < 0.60 ? 'troll' : roll < 0.82 ? 'black' : 'orc');
+  const isPink = kind === 'pinkmonster';
   const isDemon = kind === 'demon';
   const isArrowDemon = kind === 'arrowdemon';
   const isTroll = kind === 'troll';
   const isBlack = kind === 'black';
-  const hp = isDemon ? 1600 : isArrowDemon ? 40 : isTroll ? 120 : isBlack ? 42 : 24;
+  const hp = isPink ? 950 : isDemon ? 1600 : isArrowDemon ? 40 : isTroll ? 120 : isBlack ? 42 : 24;
 
   castle.orcs.push({
     x,
-    y: isDemon ? h * 0.5 : y,
+    y: isDemon ? h * 0.5 : isPink ? h * 0.32 : y,
     hp,
     maxHp: hp,
-    speed: isDemon ? 24 : isArrowDemon ? 56 : isTroll ? 42 : isBlack ? 80 : 66 + Math.random() * 20,
-    size: isDemon ? 3.5 : isArrowDemon ? 1.2 : isTroll ? 2.1 : isBlack ? 1.22 : 1.0,
+    speed: isPink ? 36 : isDemon ? 24 : isArrowDemon ? 56 : isTroll ? 42 : isBlack ? 80 : 66 + Math.random() * 20,
+    size: isPink ? 3.2 : isDemon ? 3.5 : isArrowDemon ? 1.2 : isTroll ? 2.1 : isBlack ? 1.22 : 1.0,
     wobble: Math.random() * Math.PI * 2,
     hitCd: 0,
     shootCd: 1.0 + Math.random() * 1.1,
+    isPink,
     isDemon,
     isArrowDemon,
     isTroll,
@@ -666,15 +669,15 @@ function drawOrc(ctx, o) {
   ctx.translate(o.x, o.y);
   ctx.scale(o.size, o.size);
 
-  ctx.fillStyle = o.isDemon ? '#450a0a' : o.isArrowDemon ? '#7f1d1d' : o.isTroll ? '#5b21b6' : o.isBlack ? '#0f172a' : '#22c55e';
-  ctx.strokeStyle = o.isDemon ? '#f97316' : o.isArrowDemon ? '#ef4444' : o.isTroll ? '#1e1b4b' : o.isBlack ? '#ef4444' : '#052e16';
-  ctx.lineWidth = o.isDemon ? 2.8 : 2;
+  ctx.fillStyle = o.isPink ? '#ff4fa3' : o.isDemon ? '#450a0a' : o.isArrowDemon ? '#7f1d1d' : o.isTroll ? '#5b21b6' : o.isBlack ? '#0f172a' : '#22c55e';
+  ctx.strokeStyle = o.isPink ? '#ffd1e8' : o.isDemon ? '#f97316' : o.isArrowDemon ? '#ef4444' : o.isTroll ? '#1e1b4b' : o.isBlack ? '#ef4444' : '#052e16';
+  ctx.lineWidth = o.isDemon || o.isPink ? 2.8 : 2;
   ctx.beginPath();
   ctx.roundRect(-13, -10, 26, 22, 8);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = o.isDemon ? '#7f1d1d' : o.isArrowDemon ? '#991b1b' : o.isTroll ? '#7c3aed' : o.isBlack ? '#1e293b' : '#4ade80';
+  ctx.fillStyle = o.isPink ? '#ff7ac0' : o.isDemon ? '#7f1d1d' : o.isArrowDemon ? '#991b1b' : o.isTroll ? '#7c3aed' : o.isBlack ? '#1e293b' : '#4ade80';
   ctx.beginPath();
   ctx.arc(0, -12, 10, 0, Math.PI * 2);
   ctx.fill();
