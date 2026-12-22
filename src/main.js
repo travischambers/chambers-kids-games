@@ -122,6 +122,28 @@ function initNameplates() {
 }
 
 function updateNameplates(dt) {
+  // Drive the currently controlled name box with Arrow keys or WASD
+  const controlled = state.nameplates.find((p) => !p.out && p.id === state.controlledId)
+    || state.nameplates.find((p) => !p.out);
+  if (controlled && state.keys && state.keys.size > 0 && !state.winner) {
+    const speed = 340 * dt;
+    let dx = 0;
+    let dy = 0;
+    if (state.keys.has('arrowleft') || state.keys.has('a')) dx -= 1;
+    if (state.keys.has('arrowright') || state.keys.has('d')) dx += 1;
+    if (state.keys.has('arrowup') || state.keys.has('w')) dy -= 1;
+    if (state.keys.has('arrowdown') || state.keys.has('s')) dy += 1;
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      const box = state.box;
+      const r = controlled.rect;
+      r.x = Math.max(box.left + 8, Math.min(box.right - r.w - 8, r.x + (dx / len) * speed));
+      r.y = Math.max(box.top + 8, Math.min(box.bottom - r.h - 8, r.y + (dy / len) * speed));
+      controlled.relX = box.width > 0 ? (r.x + r.w * 0.5 - box.left) / box.width : 0.5;
+      controlled.relY = box.height > 0 ? (r.y + r.h * 0.5 - box.top) / box.height : 0.5;
+    }
+  }
+
   for (let i = 0; i < state.nameplates.length; i++) {
     const np = state.nameplates[i];
     if (np.hitCooldown > 0) np.hitCooldown = Math.max(0, np.hitCooldown - dt);
@@ -146,6 +168,52 @@ function updateNameplates(dt) {
       const a = np.orbitAngle + (Math.PI * 2 * s) / np.shields.length;
       sh.x = cx + Math.cos(a) * rx;
       sh.y = cy + Math.sin(a) * ry;
+    }
+  }
+
+  // Let the player-controlled box hunt & bonk rival boxes!
+  if (controlled && !state.winner) {
+    const a = controlled.rect;
+    for (let i = 0; i < state.nameplates.length; i++) {
+      const target = state.nameplates[i];
+      if (target.out || target.id === controlled.id || target.hitCooldown > 0) continue;
+      const b = target.rect;
+      const overlap =
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y;
+      if (overlap) {
+        target.lives = Math.max(0, (target.lives ?? 3) - 1);
+        target.hitCooldown = 0.7;
+        target.wobble = 1;
+        const tcx = b.x + b.w * 0.5;
+        const tcy = b.y + b.h * 0.5;
+
+        if (target.lives <= 0) {
+          target.out = true;
+          spawnExplosion(state.effects, tcx, tcy, target.color);
+          audio.playOut();
+
+          const ownerBallIdx = state.entities.findIndex((ent) => ent.ownerId === target.id);
+          if (ownerBallIdx !== -1) {
+            removeEntityBody(state.physics, state.entities[ownerBallIdx]);
+            state.entities.splice(ownerBallIdx, 1);
+          }
+
+          const remaining = state.nameplates.filter((p) => !p.out);
+          if (remaining.length === 1) {
+            state.winner = remaining[0];
+            const wr = state.winner.rect;
+            spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 32);
+            audio.playWinner();
+          }
+        } else {
+          state.effects.shake = Math.min(20, state.effects.shake + 7);
+          spawnBurst(state.effects, tcx, tcy, target.color, 16);
+          audio.playCrack(target.lives);
+        }
+      }
     }
   }
 }

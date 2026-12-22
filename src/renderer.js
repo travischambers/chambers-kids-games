@@ -49,7 +49,7 @@ export function renderScene(ctx, width, height, state, nowSec) {
   drawParticles(ctx, effects);
 
   // 5. Player nameplates scattered inside the grid
-  drawNameplates(ctx, state.box, state.nameplates, state.winner, nowSec);
+  drawNameplates(ctx, state.box, state.nameplates, state.winner, state.controlledId, nowSec);
 
   // 6. Entities (pink ball + any future entities)
   for (let i = 0; i < entities.length; i++) {
@@ -191,7 +191,7 @@ function drawPopTexts(ctx, effects) {
   }
 }
 
-function drawNameplates(ctx, box, nameplates, winner, nowSec) {
+function drawNameplates(ctx, box, nameplates, winner, controlledId, nowSec) {
   if (!nameplates || nameplates.length === 0) return;
 
   ctx.save();
@@ -252,6 +252,18 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
       ctx.closePath();
     } else {
       ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+    }
+
+    if (np.id === controlledId && !isWinner) {
+      // Crisp subtle outer ring showing which name box you're controlling
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.roundRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 15);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (isWinner) {

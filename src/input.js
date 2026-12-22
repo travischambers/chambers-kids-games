@@ -9,10 +9,40 @@ import { spawnBurst } from './effects.js';
 export function setupInput(canvas, state) {
   let activePointerId = null;
   let grabbedEntity = null;
+  let grabbedNameplate = null;
   let grabOffsetX = 0;
   let grabOffsetY = 0;
   let lastShockwaveMs = 0;
   const samples = [];
+  const keys = new Set();
+
+  function onKeyDown(event) {
+    const k = event.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+      keys.add(k);
+    }
+  }
+
+  function onKeyUp(event) {
+    keys.delete(event.key.toLowerCase());
+  }
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  state.keys = keys;
+
+  function findNameplateAt(x, y) {
+    if (!state.nameplates) return null;
+    for (let i = state.nameplates.length - 1; i >= 0; i--) {
+      const np = state.nameplates[i];
+      if (np.out) continue;
+      const r = np.rect;
+      if (x >= r.x - 6 && x <= r.x + r.w + 6 && y >= r.y - 6 && y <= r.y + r.h + 6) {
+        return np;
+      }
+    }
+    return null;
+  }
 
   function triggerShockwave(x, y) {
     const nowMs = performance.now();
@@ -144,26 +174,43 @@ export function setupInput(canvas, state) {
 
     if (activePointerId !== null) return;
     const pt = getPointerPos(event);
+
+    // 1. Grab any ball to throw it
     const entity = findEntityAt(pt.x, pt.y);
-    if (!entity) {
-      triggerShockwave(pt.x, pt.y);
+    if (entity) {
+      event.preventDefault();
+      activePointerId = event.pointerId;
+      grabbedEntity = entity;
+      grabbedEntity.isGrabbed = true;
+
+      grabOffsetX = entity.body.position.x - pt.x;
+      grabOffsetY = entity.body.position.y - pt.y;
+
+      Matter.Body.setVelocity(entity.body, { x: 0, y: 0 });
+      samples.length = 0;
+      recordSample(entity.body.position.x, entity.body.position.y, performance.now());
+
+      canvas.classList.add('is-dragging');
+      canvas.setPointerCapture?.(event.pointerId);
       return;
     }
 
-    event.preventDefault();
-    activePointerId = event.pointerId;
-    grabbedEntity = entity;
-    grabbedEntity.isGrabbed = true;
+    // 2. Grab any player's name box to steer & bonk rivals!
+    const np = findNameplateAt(pt.x, pt.y);
+    if (np) {
+      event.preventDefault();
+      activePointerId = event.pointerId;
+      grabbedNameplate = np;
+      state.controlledId = np.id;
+      grabOffsetX = np.rect.x - pt.x;
+      grabOffsetY = np.rect.y - pt.y;
+      canvas.classList.add('is-dragging');
+      canvas.setPointerCapture?.(event.pointerId);
+      return;
+    }
 
-    grabOffsetX = entity.body.position.x - pt.x;
-    grabOffsetY = entity.body.position.y - pt.y;
-
-    Matter.Body.setVelocity(entity.body, { x: 0, y: 0 });
-    samples.length = 0;
-    recordSample(entity.body.position.x, entity.body.position.y, performance.now());
-
-    canvas.classList.add('is-dragging');
-    canvas.setPointerCapture?.(event.pointerId);
+    // 3. Click/tap open space for a deflecting shockwave
+    triggerShockwave(pt.x, pt.y);
   }
 
   function onPointerMove(event) {
@@ -178,12 +225,31 @@ export function setupInput(canvas, state) {
       return;
     }
 
-    // Subtle grab cursor on hover
-    const hovered = findEntityAt(pt.x, pt.y);
+    if (grabbedNameplate && event.pointerId === activePointerId) {
+      event.preventDefault();
+      const r = grabbedNameplate.rect;
+      const box = state.box;
+      const nx = Math.max(box.left + 8, Math.min(box.right - r.w - 8, pt.x + grabOffsetX));
+      const ny = Math.max(box.top + 8, Math.min(box.bottom - r.h - 8, pt.y + grabOffsetY));
+      r.x = nx;
+      r.y = ny;
+      grabbedNameplate.relX = box.width > 0 ? (nx + r.w * 0.5 - box.left) / box.width : 0.5;
+      grabbedNameplate.relY = box.height > 0 ? (ny + r.h * 0.5 - box.top) / box.height : 0.5;
+      return;
+    }
+
+    // Subtle grab cursor on hover over balls or name boxes
+    const hovered = findEntityAt(pt.x, pt.y) || findNameplateAt(pt.x, pt.y);
     canvas.classList.toggle('is-hovering', Boolean(hovered));
   }
 
   function releaseGrab(event) {
+    if (grabbedNameplate && (!event || event.pointerId === activePointerId)) {
+      grabbedNameplate = null;
+      activePointerId = null;
+      canvas.classList.remove('is-dragging');
+      return;
+    }
     if (!grabbedEntity || (event && event.pointerId !== activePointerId)) return;
 
     const entity = grabbedEntity;
@@ -235,6 +301,8 @@ export function setupInput(canvas, state) {
       canvas.removeEventListener('pointerup', releaseGrab);
       canvas.removeEventListener('pointercancel', releaseGrab);
       canvas.removeEventListener('lostpointercapture', releaseGrab);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
     },
   };
 }
