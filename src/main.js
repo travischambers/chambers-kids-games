@@ -15,6 +15,14 @@ import {
 import { renderScene } from './renderer.js';
 import { setupInput } from './input.js';
 import { createRaceState, resetRace, resizeRace, updateRace, renderRace } from './race.js';
+import {
+  createBasketballState,
+  resetBasketball,
+  resizeBasketball,
+  setupBasketballInput,
+  updateBasketball,
+  renderBasketball,
+} from './basketball.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -28,13 +36,14 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'race', // 'race' | 'knockout'
+  mode: 'basketball', // 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
   nameplates: [],
   winner: null,
   race: null,
+  basketball: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -349,6 +358,9 @@ function sizeCanvas() {
   if (state.race) {
     resizeRace(state.race, newBox);
   }
+  if (state.basketball) {
+    resizeBasketball(state.basketball, newBox);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -357,6 +369,13 @@ function sizeCanvas() {
 
 function resetExperiment() {
   clearEffects(state.effects);
+  if (state.mode === 'basketball') {
+    if (!state.basketball) state.basketball = createBasketballState(state.box);
+    else resetBasketball(state.basketball, state.box, true);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'race') {
     if (!state.race) state.race = createRaceState(state.box);
     else resetRace(state.race, state.box);
@@ -444,6 +463,7 @@ function init() {
   resetExperiment();
 
   setupInput(canvas, state);
+  setupBasketballInput(canvas, state);
 
   // Controls
   btnPause.addEventListener('click', () => {
@@ -511,7 +531,9 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'race' && state.race) {
+        if (state.mode === 'basketball' && state.basketball) {
+          updateBasketball(state.basketball, state.effects, fixedDtSec);
+        } else if (state.mode === 'race' && state.race) {
           updateRace(state.race, state.effects, fixedDtSec);
         } else {
           stepPhysics(state.physics, state.entities);
@@ -529,7 +551,9 @@ function init() {
       }
     }
 
-    if (state.mode === 'race' && state.race) {
+    if (state.mode === 'basketball' && state.basketball) {
+      renderBasketball(ctx, viewWidth, viewHeight, state.box, state.basketball, state.effects);
+    } else if (state.mode === 'race' && state.race) {
       renderRace(ctx, viewWidth, viewHeight, state.box, state.race, state.effects);
     } else {
       renderScene(ctx, viewWidth, viewHeight, state, state.simTimeSec);

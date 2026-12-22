@@ -169,6 +169,7 @@ export function setupInput(canvas, state) {
   }
 
   function onPointerDown(event) {
+    if (state.mode === 'basketball' || state.mode === 'race') return;
     // Unlock synthesized Web Audio on the very first user gesture
     audio.unlock();
 
