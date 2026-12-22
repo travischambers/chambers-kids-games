@@ -40,3 +40,4 @@
 | 36 | `Cartoon Football People` | Make them into persons | Turned all 22 football players into standing cartoon football people with jerseys, numbers, helmets, facemasks, arms, legs, and cleats! |
 | 37 | `Back to Basketball` | Go back to basketball | Switched right back to the latest hardwood basketball court (with giant players, high-arc smart shots, slam dunks, dribbling, and the talking scoring ref!). |
 | 38 | `Quick Pass Button` | Make it so we can pass | Added crisp lob passes across the court: **S** for Red and **Down Arrow** for Blue while dribbling! |
+| 39 | `Back to Football Field` | Go back to the football field | Switched right back to the full-screen edge-to-edge 11v11 football field with cartoon football people and alternating kickoff! |
