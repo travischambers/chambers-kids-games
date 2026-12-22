@@ -16,9 +16,11 @@ export const LEGO_PALETTE = [
   { id: 'gold', name: 'Gold', color: '#eab308', top: '#fef08a', dark: '#854d0e' },
   { id: 'green', name: 'Grass', color: '#16a34a', top: '#4ade80', dark: '#14532d' },
   { id: 'pink', name: 'Pink', color: '#ff4fa3', top: '#ff99cc', dark: '#9e1359' },
+  { id: 'throne', name: 'Throne', color: '#eab308', top: '#fef08a', dark: '#854d0e', throne: true },
   { id: 'knight', name: '+Knight', color: '#38bdf8', top: '#bae6fd', dark: '#0369a1', spawn: 'knight' },
   { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
+  { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
   { id: 'erase', name: 'Break', color: '#1e293b', top: '#f87171', dark: '#0f172a', erase: true },
 ];
 
@@ -97,13 +99,16 @@ export function resetLego(s) {
 
 function makeUnit(team, x, y) {
   const isTroll = team === 'troll';
+  const isOrcKing = team === 'orcking';
   return {
-    team: isTroll ? 'orc' : team, // 'knight' | 'orc'
+    team: isTroll || isOrcKing ? 'orc' : team, // 'knight' | 'orc'
     isTroll,
+    isOrcKing,
+    isKing: isOrcKing,
     x,
     y,
-    hp: isTroll ? 190 : team === 'knight' ? 60 : 50,
-    maxHp: isTroll ? 190 : team === 'knight' ? 60 : 50,
+    hp: isOrcKing ? 280 : isTroll ? 190 : team === 'knight' ? 60 : 50,
+    maxHp: isOrcKing ? 280 : isTroll ? 190 : team === 'knight' ? 60 : 50,
     dir: team === 'knight' ? 1 : -1,
     cd: 0,
     slash: 0,
@@ -359,11 +364,16 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f87171';
       ctx.fillText('✕', sx + hb.slotW * 0.5, sy + 16);
+    } else if (def.throne) {
+      ctx.font = '800 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👑', sx + hb.slotW * 0.5, sy + 15);
     } else if (def.spawn) {
       ctx.font = '800 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(def.spawn === 'knight' ? '🛡' : def.spawn === 'troll' ? '👾' : '👹', sx + hb.slotW * 0.5, sy + 15);
+      ctx.fillText(def.spawn === 'knight' ? '🛡' : def.spawn === 'troll' ? '👾' : def.spawn === 'orcking' ? '🤴' : '👹', sx + hb.slotW * 0.5, sy + 15);
     } else {
       drawLegoBrick(ctx, sx + hb.slotW * 0.5 - 11, sy + 5, 22, def);
     }
@@ -379,6 +389,22 @@ export function renderLego(ctx, width, height, box, s, effects) {
 
 function drawLegoBrick(ctx, x, y, size, def) {
   ctx.save();
+  if (def.throne) {
+    // Gleaming placeable Golden Royal Throne!
+    ctx.fillStyle = '#eab308';
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x + size * 0.16, y + size * 0.08, size * 0.68, size * 0.88);
+    ctx.strokeRect(x + size * 0.16, y + size * 0.08, size * 0.68, size * 0.88);
+    ctx.fillStyle = '#ec4899'; // royal cushion
+    ctx.fillRect(x + size * 0.24, y + size * 0.52, size * 0.52, size * 0.24);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(x + size * 0.22, y + size * 0.04, size * 0.14, size * 0.12);
+    ctx.fillRect(x + size * 0.43, y, size * 0.14, size * 0.16);
+    ctx.fillRect(x + size * 0.64, y + size * 0.04, size * 0.14, size * 0.12);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = def.color;
   ctx.fillRect(x, y, size, size);
   ctx.fillStyle = def.top;
@@ -403,8 +429,9 @@ function drawLegoBrick(ctx, x, y, size, def) {
 function drawLegoUnit(ctx, u) {
   ctx.save();
   const hop = Math.abs(Math.sin(u.hop)) * 3;
-  ctx.translate(u.x, u.y - hop - (u.isTroll ? 14 : 0));
-  ctx.scale(u.dir * (u.isTroll ? 1.85 : 1), u.isTroll ? 1.85 : 1);
+  const sc = u.isTroll ? 1.85 : u.isOrcKing ? 1.45 : 1;
+  ctx.translate(u.x, u.y - hop - (u.isTroll ? 14 : u.isOrcKing ? 8 : 0));
+  ctx.scale(u.dir * sc, sc);
 
   if (u.slash > 0.1) {
     ctx.strokeStyle = u.team === 'knight' ? '#fef08a' : '#86efac';
