@@ -68,13 +68,13 @@ export function resetBasketball(bball, box, resetScores = false) {
     bball.scores.right = 0;
   }
 
-  const r = Math.max(21, Math.min(26, rect.h * 0.046));
+  const r = Math.max(24, Math.min(30, rect.h * 0.052));
   bball.balls = [
     {
-      x: rect.cx - 56,
-      y: rect.cy - 45,
-      vx: -40,
-      vy: -70,
+      x: rect.cx,
+      y: rect.cy - 60,
+      vx: 0,
+      vy: -80,
       radius: r,
       angle: 0,
       vAngle: 0,
@@ -82,21 +82,7 @@ export function resetBasketball(bball, box, resetScores = false) {
       c2: '#f96d00',
       c3: '#8c3100',
       swishCooldown: 0,
-      shotStartX: rect.cx - 56,
-    },
-    {
-      x: rect.cx + 56,
-      y: rect.cy - 80,
-      vx: 45,
-      vy: -100,
-      radius: r,
-      angle: 0,
-      vAngle: 0,
-      c1: '#fff3a8',
-      c2: '#f59e0b',
-      c3: '#92400e',
-      swishCooldown: 0,
-      shotStartX: rect.cx + 56,
+      shotStartX: rect.cx,
     },
   ];
 

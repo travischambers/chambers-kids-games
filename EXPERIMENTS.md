@@ -19,3 +19,4 @@
 | 15 | `Two Balls & 4v4 Robot Teams` | New second basketball + 3 extra robot teammates per team | Added a shiny golden second basketball and expanded both teams to 4v4: human #1 stars (Red WASD, Blue Arrows) plus three autonomous robot teammates per team (with silver heads, glowing visors, and antennas) who chase balls and jump to shoot! |
 | 16 | `Giant Basketball Players` | Make the guys bigger | Scaled all 8 basketball players and robots up to 1.45x size with matching floor alignment and ball-bump reach. |
 | 17 | `High-Arc Easy Swishes` | Make balls go higher up and easier to shoot | Lowered basketball gravity for floatier high-arc shots, boosted player jump height and upward shot lift, and widened the hoop swish window for easier scoring. |
+| 18 | `One Big Basketball` | Only one ball | Kept a single slightly larger classic orange basketball so all 8 players battle for the same ball. |
