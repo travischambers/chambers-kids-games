@@ -508,7 +508,7 @@ function init() {
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
     const key = event.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'q', 'shift', 'enter'].includes(key)) {
       if (key.startsWith('arrow')) event.preventDefault();
       audio.unlock();
       if (state.race) state.race.keys.add(key);

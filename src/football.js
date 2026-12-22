@@ -258,6 +258,37 @@ export function updateFootball(fb, effects, dt) {
       }
     }
 
+    // Crisp keyboard spiral passing! (Red: E / Q, Blue: Shift / Enter)
+    const wantPass =
+      (p.isHuman && p.team === 'red' && (keys.has('e') || keys.has('q'))) ||
+      (p.isHuman && p.team === 'blue' && (keys.has('shift') || keys.has('enter')));
+    if (wantPass && ball.carrier === p && ball.pickupCooldown <= 0) {
+      const targetDir = p.team === 'red' ? 1 : -1;
+      const mates = fb.players.filter((m) => m.team === p.team && m !== p);
+      // Prefer teammates downfield!
+      mates.sort((a, b) => {
+        const aAhead = (a.x - p.x) * targetDir > 0 ? 0 : 1000;
+        const bAhead = (b.x - p.x) * targetDir > 0 ? 0 : 1000;
+        return (aAhead + Math.hypot(a.x - p.x, a.y - p.y)) - (bAhead + Math.hypot(b.x - p.x, b.y - p.y));
+      });
+      const receiver = mates[0];
+      ball.carrier = null;
+      ball.pickupCooldown = 0.25;
+      if (receiver) {
+        const dx = receiver.x - p.x;
+        const dy = receiver.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        ball.vx = (dx / d) * 560;
+        ball.vy = (dy / d) * 560;
+        ball.angle = Math.atan2(dy, dx);
+      } else {
+        ball.vx = targetDir * 560;
+        ball.vy = 0;
+        ball.angle = targetDir > 0 ? 0 : Math.PI;
+      }
+      audio.playBounce(440, (p.x - rect.cx) / (rect.w * 0.5), 'top');
+    }
+
     const len = Math.hypot(tx, ty);
     if (len > (p.isHuman ? 0 : 8)) {
       p.vx = (tx / len) * p.speed;

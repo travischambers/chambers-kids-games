@@ -41,3 +41,4 @@
 | 37 | `Back to Basketball` | Go back to basketball | Switched right back to the latest hardwood basketball court (with giant players, high-arc smart shots, slam dunks, dribbling, and the talking scoring ref!). |
 | 38 | `Quick Pass Button` | Make it so we can pass | Added crisp lob passes across the court: **S** for Red and **Down Arrow** for Blue while dribbling! |
 | 39 | `Back to Football Field` | Go back to the football field | Switched right back to the full-screen edge-to-edge 11v11 football field with cartoon football people and alternating kickoff! |
+| 40 | `Football Spiral Passing & Quiet Ref` | Make football passing work + hush the ref voice | Added keyboard spiral passes (Red: E/Q, Blue: Shift/Enter) to teammates downfield and muted the basketball referee's spoken voice spam! |
