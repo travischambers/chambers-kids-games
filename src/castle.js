@@ -218,10 +218,14 @@ export function updateCastle(castle, effects, dt) {
     castle.spawnTimer = Math.max(2.0, 3.3 - castle.wave * 0.14);
   }
 
+  const archerLines = ['FIRE!', 'HOLD THE WALL!', 'TAKE THAT!', 'FOR THE CASTLE!', 'NICE SHOT!'];
+  const enemyLines = ['GRAAAH!', 'SMASH!', 'RAWR!', 'ATTACK!', 'CHAAARGE!'];
+
   // Update ALL castle tower archers (ONLY attack from inside the castle!)
   for (let i = castle.archers.length - 1; i >= 0; i--) {
     const ar = castle.archers[i];
     if (ar.pull > 0) ar.pull = Math.max(0, ar.pull - dt * 3);
+    if (ar.sayTimer > 0) ar.sayTimer = Math.max(0, ar.sayTimer - dt);
 
     // Move hero archers smoothly up & down inside the tower wall!
     const moveSpd = 320;
@@ -244,6 +248,10 @@ export function updateCastle(castle, effects, dt) {
     if (ar.timer <= 0 && castle.orcs.length > 0) {
       ar.timer = ar.hero ? 0.24 : (0.68 + Math.random() * 0.35);
       ar.pull = 1;
+      if (Math.random() < (ar.hero ? 0.14 : 0.08)) {
+        ar.sayText = archerLines[Math.floor(Math.random() * archerLines.length)];
+        ar.sayTimer = 1.4;
+      }
       let target = castle.orcs[0];
       let bestScore = Infinity;
       for (const o of castle.orcs) {
@@ -295,6 +303,11 @@ export function updateCastle(castle, effects, dt) {
     const o = castle.orcs[i];
     o.wobble += dt * 7;
     if (o.hitCd > 0) o.hitCd -= dt;
+    if (o.sayTimer > 0) o.sayTimer = Math.max(0, o.sayTimer - dt);
+    if (!o.sayTimer && Math.random() < (o.isDemon ? 0.012 : 0.004)) {
+      o.sayText = enemyLines[Math.floor(Math.random() * enemyLines.length)];
+      o.sayTimer = 1.5;
+    }
 
     const stopX = o.isArrowDemon ? Math.min(w - 110, 520) : gateX + 14;
     if (o.x > stopX) {
@@ -611,6 +624,30 @@ function drawArcher(ctx, ar) {
   // Visible health bar on every archer!
   drawHealthBar(ctx, 0, -24, 24, ar.hp / ar.maxHp, ar.hero ? '#38bdf8' : '#4ade80');
 
+  if (ar.sayTimer > 0 && ar.sayText) {
+    drawMiniBubble(ctx, 0, -44, ar.sayText, '#ffffff', '#0f172a');
+  }
+
+  ctx.restore();
+}
+
+function drawMiniBubble(ctx, x, y, text, bg, fg) {
+  ctx.save();
+  ctx.font = '800 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 10;
+  const bh = 16;
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5);
   ctx.restore();
 }
 
@@ -672,6 +709,10 @@ function drawOrc(ctx, o) {
 
   // Visible health bar on every enemy!
   drawHealthBar(ctx, 0, -28, 24, o.hp / o.maxHp, o.isDemon ? '#f97316' : '#ef4444');
+
+  if (o.sayTimer > 0 && o.sayText) {
+    drawMiniBubble(ctx, 0, -46, o.sayText, '#1e1b4b', o.isDemon ? '#fb923c' : '#fca5a5');
+  }
 
   ctx.restore();
 }
