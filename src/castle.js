@@ -466,15 +466,78 @@ export function updateCastle(castle, effects, dt) {
 export function renderCastle(ctx, width, height, box, castle, effects) {
   const gateX = 148;
 
-  const bg = ctx.createLinearGradient(0, 0, width, 0);
-  bg.addColorStop(0, '#1e3a2f');
-  bg.addColorStop(0.55, '#1f4d36');
-  bg.addColorStop(1, '#1a2d24');
-  ctx.fillStyle = bg;
+  // Dramatic Snowy Mountain Pass battlefield!
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  skyGrad.addColorStop(0, '#0f172a');
+  skyGrad.addColorStop(0.28, '#1e3a5f');
+  skyGrad.addColorStop(0.45, '#475569');
+  skyGrad.addColorStop(1, '#334155');
+  ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = 'rgba(120, 88, 52, 0.42)';
-  ctx.fillRect(gateX - 10, height * 0.38, width, height * 0.24);
+  // Towering snow-capped mountain peaks along the horizon!
+  const peaks = [
+    { x: 0.08, h: 0.28, w: 0.22 },
+    { x: 0.28, h: 0.36, w: 0.24 },
+    { x: 0.50, h: 0.42, w: 0.28 },
+    { x: 0.72, h: 0.34, w: 0.25 },
+    { x: 0.92, h: 0.30, w: 0.22 },
+  ];
+  for (const pk of peaks) {
+    const px = pk.x * width;
+    const py = height * (0.48 - pk.h * 0.65);
+    const pw = pk.w * width;
+    const baseY = height * 0.5;
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(px - pw * 0.5, baseY);
+    ctx.lineTo(px, py);
+    ctx.lineTo(px + pw * 0.5, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp snowy peak cap!
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - pw * 0.16, py + (baseY - py) * 0.34);
+    ctx.lineTo(px - pw * 0.05, py + (baseY - py) * 0.28);
+    ctx.lineTo(px + pw * 0.04, py + (baseY - py) * 0.36);
+    ctx.lineTo(px + pw * 0.16, py + (baseY - py) * 0.30);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Rocky alpine slope ground
+  const slope = ctx.createLinearGradient(0, height * 0.44, 0, height);
+  slope.addColorStop(0, '#475569');
+  slope.addColorStop(0.5, '#64748b');
+  slope.addColorStop(1, '#334155');
+  ctx.fillStyle = slope;
+  ctx.fillRect(0, height * 0.44, width, height * 0.56);
+
+  // Subtle snowy patches across the mountain pass
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.16)';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.ellipse(220 + i * (width / 6), height * (0.58 + (i % 2) * 0.18), 95, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Winding stone cliff path leading up to the mountain fortress!
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.fillRect(gateX - 10, height * 0.42, width, height * 0.22);
+
+  // Gently drifting snow particles!
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  const tSnow = performance.now() * 0.001;
+  for (let i = 0; i < 36; i++) {
+    const sx = ((i * 97 + tSnow * (28 + (i % 5) * 8)) % width);
+    const sy = ((i * 53 + tSnow * (44 + (i % 4) * 14)) % height);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   drawCastleFortress(ctx, gateX, height, castle.hp / castle.maxHp);
 
