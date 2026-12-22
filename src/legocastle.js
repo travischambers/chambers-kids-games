@@ -39,6 +39,7 @@ export function createLegoState() {
     erasing: false,
     hover: null,
     groundRow: 0,
+    waveTimer: 10,
   };
   resetLego(s);
   return s;
@@ -49,6 +50,7 @@ export function resetLego(s) {
   s.units = [];
   s.projectiles = [];
   s.traps = [];
+  s.waveTimer = 10;
   const cols = Math.ceil(window.innerWidth / TILE);
   const rows = Math.ceil(window.innerHeight / TILE);
   s.groundRow = Math.max(10, rows - 3);
@@ -103,9 +105,13 @@ export function resetLego(s) {
   for (let i = 0; i < 30; i++) {
     s.units.push(makeUnit('knight', (mid - 4 + (i % 15) * 0.65) * TILE, groundY - 22));
   }
-  // Station loyal guards, 2 Archers, and a LEGO Catapult ON TOP of the castle!
+  // Station loyal guards, 6 Archers, and a LEGO Catapult ON TOP of the castle!
   s.units.push(makeUnit('archer', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('archer', (mid - 6) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
   s.units.push(makeUnit('archer', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('archer', (mid + 6) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('archer', (mid - 3) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
+  s.units.push(makeUnit('archer', (mid + 3) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('catapult', mid * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid - 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid + 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
@@ -119,13 +125,15 @@ export function resetLego(s) {
 }
 
 function makeUnit(team, x, y) {
-  const isTroll = team === 'troll';
+  const isGoodTroll = team === 'goodtroll';
+  const isTroll = team === 'troll' || isGoodTroll;
   const isOrcKing = team === 'orcking';
   const isArcher = team === 'archer';
   const isCatapult = team === 'catapult';
   return {
-    team: team === 'orc' || isTroll || isOrcKing ? 'orc' : 'knight',
+    team: team === 'orc' || team === 'troll' || isOrcKing ? 'orc' : 'knight',
     isTroll,
+    isGoodTroll,
     isOrcKing,
     isArcher,
     isCatapult,
@@ -134,7 +142,7 @@ function makeUnit(team, x, y) {
     y,
     hp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
     maxHp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
-    dir: isTroll || isOrcKing || team === 'orc' ? -1 : 1,
+    dir: team === 'troll' || isOrcKing || team === 'orc' ? -1 : 1,
     cd: 0,
     slash: 0,
     hop: Math.random() * Math.PI * 2,
@@ -265,6 +273,45 @@ export function updateLego(s, effects, dt) {
   const maxX = Math.max(300, window.innerWidth - 28);
   const keys = s.keys || new Set();
 
+  // Auto-send 30 Orcs, 9 Bad Trolls & 3 Good Trolls every 10 seconds (+ top up tower archers)!
+  if (typeof s.waveTimer !== 'number') s.waveTimer = 10;
+  s.waveTimer -= dt;
+  if (s.waveTimer <= 0) {
+    s.waveTimer = 10;
+    const cols = Math.ceil(window.innerWidth / TILE);
+    const mid = Math.floor(cols * 0.42);
+    // Keep performance smooth under 160 total units by trimming dead/farthest overflow gently
+    while (s.units.length > 118) {
+      const idx = s.units.findIndex((u) => !u.isKing && !u.isCatapult && !u.isArcher && !u.isGoodTroll);
+      if (idx === -1) break;
+      s.units.splice(idx, 1);
+    }
+    const archerCount = s.units.filter((u) => u.isArcher).length;
+    if (archerCount < 6) {
+      const g = s.groundRow;
+      s.units.push(makeUnit('archer', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+      s.units.push(makeUnit('archer', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+    }
+    for (let k = 0; k < 30; k++) {
+      const sx = (cols - 0.5 - (k % 10) * 0.72) * TILE;
+      const sy = groundY - Math.floor(k / 10) * 20;
+      s.units.push(makeUnit('orc', sx, sy));
+    }
+    for (let k = 0; k < 9; k++) {
+      const sx = (cols - 1 - (k % 3) * 1.15) * TILE;
+      const sy = groundY - 14 - Math.floor(k / 3) * 26;
+      s.units.push(makeUnit('troll', sx, sy));
+    }
+    for (let k = 0; k < 3; k++) {
+      const sx = Math.max(2, mid - 2 + k * 1.4) * TILE;
+      const sy = groundY - 14;
+      s.units.push(makeUnit('goodtroll', sx, sy));
+    }
+    spawnBurst(effects, (cols - 2) * TILE, groundY - 24, '#22c55e', 18);
+    spawnBurst(effects, mid * TILE, groundY - 24, '#38bdf8', 14);
+    audio.playBounce(180, 0, 'wall');
+  }
+
   for (let i = s.units.length - 1; i >= 0; i--) {
     const u = s.units[i];
     if (!u) continue;
@@ -360,8 +407,8 @@ export function updateLego(s, effects, dt) {
       const dx = target.x - u.x;
       u.dir = dx >= 0 ? 1 : -1;
 
-      // Purple Trolls can SMASH right through LEGO castle bricks!
-      if (u.isTroll && u.cd <= 0) {
+      // Purple Bad Trolls can SMASH right through LEGO castle bricks!
+      if (u.isTroll && !u.isGoodTroll && u.cd <= 0) {
         const checkCol = Math.floor((u.x + u.dir * 26) / TILE);
         const checkRow = s.groundRow - 1;
         const bKey = `${checkCol},${checkRow}`;
@@ -577,6 +624,23 @@ export function renderLego(ctx, width, height, box, s, effects) {
     ctx.restore();
   }
 
+  // Wave countdown badge at top center
+  const secs = Math.max(1, Math.ceil(s.waveTimer ?? 10));
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(width * 0.5 - 155, 14, 310, 32, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#86efac';
+  ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`30 Orcs + 9 Trolls + 3 Good in ${secs}s`, width * 0.5, 30);
+  ctx.restore();
+
   // Hotbar
   const hb = getHotbarRect(width, height);
   ctx.save();
@@ -734,7 +798,7 @@ function drawLegoUnit(ctx, u) {
   ctx.fillRect(2, 8, 5, 13);
 
   // Minifig torso
-  ctx.fillStyle = u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.fillStyle = u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.4;
   ctx.fillRect(-9, -6, 18, 15);
