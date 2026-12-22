@@ -103,14 +103,16 @@ export function resetLego(s) {
   s.blocks.set(`${mid + 1},${g - 1}`, 'darkgray');
   s.blocks.set(`${mid},${g - 2}`, 'throne');
 
-  // Spawn 15 enemy Orcs + crowned Orc King at his throne + 10 friendly Orcs on our side!
+  // Spawn 200 green Orcs + crowned Orc King at his throne + 10 friendly Orcs on our side!
   s.units = [];
   const orcThroneCol = Math.min(cols - 3, mid + 8);
   s.blocks.set(`${orcThroneCol},${g - 1}`, 'darkgray');
   s.blocks.set(`${orcThroneCol},${g - 2}`, 'throne');
   s.units.push(makeUnit('orcking', orcThroneCol * TILE + TILE * 0.5, (g - 2) * TILE - 22));
-  for (let i = 0; i < 15; i++) {
-    s.units.push(makeUnit('orc', (cols - 1 - (i % 5) * 0.8) * TILE, groundY - 22 - Math.floor(i / 5) * 26));
+  for (let i = 0; i < 200; i++) {
+    const colOff = i % 20;
+    const rowOff = Math.floor(i / 20);
+    s.units.push(makeUnit('orc', (cols - 0.8 - colOff * 0.52) * TILE, groundY - 22 - rowOff * 18));
   }
   for (let i = 0; i < 10; i++) {
     s.units.push(makeUnit('goodorc', Math.max(2, mid - 4 + (i % 5) * 0.9) * TILE, groundY - 22 - Math.floor(i / 5) * 24));
@@ -256,7 +258,7 @@ export function setupLegoInput(canvas, state) {
     }
 
     if (tool.spawn && !forceErase) {
-      if (s.units.length < 120) {
+      if (s.units.length < 260) {
         const u = makeUnit(tool.spawn, pt.x, pt.y);
         // If spawned inside a placed iron jail cell, lock them right inside it!
         if (s.jails) {
