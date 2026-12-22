@@ -158,6 +158,39 @@ class AudioEngine {
   }
 
   /**
+   * Classic playful referee whistle trill!
+   */
+  playWhistle() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2480, now);
+
+    // Subtle pea-whistle warble via LFO
+    const lfo = this.ctx.createOscillator();
+    lfo.frequency.setValueAtTime(34, now);
+    const lfoGain = this.ctx.createGain();
+    lfoGain.gain.setValueAtTime(160, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+    gain.gain.setValueAtTime(0.11, now + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+    osc.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.3);
+    lfo.stop(now + 0.3);
+  }
+
+  /**
    * Tactile sci-fi shockwave whoosh/thump when the player taps to deflect balls.
    */
   playShockwave() {

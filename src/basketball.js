@@ -243,6 +243,21 @@ export function updateBasketball(bball, effects, dt) {
   const floorY = rect.y + rect.h;
   const keys = bball.keys || new Set();
 
+  // Lazily initialize talking referee!
+  if (!bball.ref) {
+    bball.ref = { x: rect.cx, facing: 1, celebrate: 0, sayText: '', sayTimer: 0 };
+  }
+  const ref = bball.ref;
+  if (ref.celebrate > 0) ref.celebrate = Math.max(0, ref.celebrate - dt * 1.4);
+  if (ref.sayTimer > 0) ref.sayTimer = Math.max(0, ref.sayTimer - dt);
+  const watchBall = bball.balls[0];
+  if (watchBall) {
+    const targetRefX = Math.max(rect.x + 70, Math.min(rect.x + rect.w - 70, watchBall.x - 10));
+    const rdx = targetRefX - ref.x;
+    ref.x += rdx * Math.min(1, dt * 3.2);
+    if (Math.abs(rdx) > 4) ref.facing = rdx > 0 ? 1 : -1;
+  }
+
   // Pop texts
   for (let i = bball.popTexts.length - 1; i >= 0; i--) {
     const pt = bball.popTexts[i];
@@ -364,6 +379,11 @@ export function updateBasketball(bball, effects, dt) {
           spawnBurst(effects, targetHoop.rimX, targetHoop.rimY, '#ffd166', 24);
           audio.playOut();
           audio.playWinner();
+          audio.playWhistle();
+          if (bball.ref) {
+            bball.ref.celebrate = 1.8;
+            refSay(bball.ref, 'SLAM DUNK! IT IS GOOD!');
+          }
           bball.popTexts.push({
             x: targetHoop.rimX,
             y: targetHoop.rimY - 36,
@@ -491,6 +511,11 @@ export function updateBasketball(bball, effects, dt) {
           spawnBurst(effects, hoop.rimX, hoop.rimY, color, 28);
           spawnBurst(effects, hoop.rimX, hoop.rimY, '#ffd166', 16);
           audio.playWinner();
+          audio.playWhistle();
+          if (bball.ref) {
+            bball.ref.celebrate = 1.6;
+            refSay(bball.ref, isThree ? 'THREE POINTER! SWISH!' : 'BUCKET! GOOD SHOT!');
+          }
           bball.popTexts.push({
             x: hoop.rimX,
             y: hoop.rimY - 30,
@@ -598,6 +623,11 @@ export function renderBasketball(ctx, width, height, box, bball, effects) {
   drawHoop(ctx, leftHoop, 'left');
   drawHoop(ctx, rightHoop, 'right');
 
+  // Talking striped-shirt Referee!
+  if (bball.ref) {
+    drawReferee(ctx, bball.ref, rect.y + rect.h - 46);
+  }
+
   // All 8 players
   for (const p of bball.players) {
     drawPlayer(ctx, p);
@@ -701,6 +731,121 @@ function drawHoop(ctx, hoop, side) {
   ctx.moveTo(hoop.rimX - rw, hoop.rimY);
   ctx.lineTo(hoop.rimX + rw, hoop.rimY);
   ctx.stroke();
+  ctx.restore();
+}
+
+function refSay(ref, line) {
+  ref.sayText = line;
+  ref.sayTimer = 2.2;
+  if (!audio.isMuted() && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(line);
+      utter.rate = 1.12;
+      utter.pitch = 1.05;
+      utter.volume = 0.85;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Speech synthesis optional
+    }
+  }
+}
+
+function drawReferee(ctx, ref, floorY) {
+  ctx.save();
+  const hop = ref.celebrate > 0 ? Math.abs(Math.sin(ref.celebrate * 10)) * 18 : 0;
+  ctx.translate(ref.x, floorY - hop);
+  ctx.scale(1.22, 1.22);
+
+  // Legs
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 6.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-5, 16);
+  ctx.lineTo(-8, 34);
+  ctx.moveTo(5, 16);
+  ctx.lineTo(8, 34);
+  ctx.stroke();
+
+  // Arms raise up signaling "GOOD!" when someone scores
+  const armsUp = ref.celebrate > 0.1;
+  ctx.strokeStyle = '#f5c6a5';
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  ctx.moveTo(-13, -4);
+  ctx.lineTo(-22, armsUp ? -30 : 8);
+  ctx.moveTo(13, -4);
+  ctx.lineTo(22, armsUp ? -30 : 8);
+  ctx.stroke();
+
+  // Black-and-white striped jersey
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(-13, -12, 26, 28, 6);
+  ctx.clip();
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(-13, -12, 26, 28);
+  ctx.fillStyle = '#0f172a';
+  for (let sx = -11; sx <= 11; sx += 7) {
+    ctx.fillRect(sx, -12, 3.5, 28);
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-13, -12, 26, 28, 6);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = '#f5c6a5';
+  ctx.beginPath();
+  ctx.arc(0, -23, 11.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cap
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(0, -26, 11.5, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(ref.facing > 0 ? 0 : -14, -27, 14, 3);
+
+  // Eyes following the ball
+  const eyeShift = ref.facing * 2;
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(-3.5 + eyeShift, -21, 1.8, 0, Math.PI * 2);
+  ctx.arc(3.5 + eyeShift, -21, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Silver whistle
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.arc(ref.facing * 3, -4, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Comic speech bubble when calling a play!
+  if (ref.sayTimer > 0 && ref.sayText) {
+    ctx.save();
+    ctx.font = '800 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    const tw = ctx.measureText(ref.sayText).width;
+    const bw = tw + 18;
+    const bh = 24;
+    const by = -68;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-bw * 0.5, by, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ref.sayText, 0, by + bh * 0.5 + 1);
+    ctx.restore();
+  }
+
   ctx.restore();
 }
 
