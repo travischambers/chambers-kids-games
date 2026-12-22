@@ -77,15 +77,26 @@ export function resetLego(s) {
     s.blocks.set(`${c},${g - 5}`, 'darkgray');
   }
 
-  // Starter Good LEGO Knights & Green LEGO Orcs ready to battle!
+  // Starter Good LEGO Knights + Royal King on his throne + Green LEGO Orcs & 2 Trolls!
   const groundY = g * TILE;
-  for (let i = 0; i < 6; i++) {
-    s.units.push(makeUnit('knight', (mid - 2 + i * 1.1) * TILE, groundY - 22));
+  // Build the gleaming Golden Royal Throne right inside the castle courtyard!
+  s.blocks.set(`${mid},${g - 1}`, 'gold');
+  s.blocks.set(`${mid},${g - 2}`, 'gold');
+  s.blocks.set(`${mid - 1},${g - 1}`, 'gold');
+  s.blocks.set(`${mid + 1},${g - 1}`, 'gold');
+  s.blocks.set(`${mid},${g - 3}`, 'pink'); // royal velvet cushion accent!
+
+  // Crowned King Knight standing proud at his throne!
+  s.units.push({ ...makeUnit('knight', mid * TILE + TILE * 0.5, groundY - 22), isKing: true, hp: 220, maxHp: 220 });
+
+  for (let i = 0; i < 12; i++) {
+    s.units.push(makeUnit('knight', (mid - 3 + i * 0.75) * TILE, groundY - 22));
   }
-  for (let i = 0; i < 5; i++) {
-    s.units.push(makeUnit('orc', (mid + 8 + i * 1.4) * TILE, groundY - 22));
+  for (let i = 0; i < 10; i++) {
+    s.units.push(makeUnit('orc', (mid + 7 + i * 0.85) * TILE, groundY - 22));
   }
-  s.units.push(makeUnit('troll', (mid + 12) * TILE, groundY - 36));
+  s.units.push(makeUnit('troll', (mid + 11) * TILE, groundY - 36));
+  s.units.push(makeUnit('troll', (mid + 14) * TILE, groundY - 36));
 }
 
 function makeUnit(team, x, y) {
@@ -406,6 +417,24 @@ function drawLegoUnit(ctx, u) {
   ctx.roundRect(-7, -20, 14, 13, 3);
   ctx.fill();
   ctx.stroke();
+
+  // Golden crown for the LEGO King!
+  if (u.isKing) {
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -20);
+    ctx.lineTo(-7, -29);
+    ctx.lineTo(-3, -24);
+    ctx.lineTo(0, -31);
+    ctx.lineTo(3, -24);
+    ctx.lineTo(7, -29);
+    ctx.lineTo(7, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
 
   // Sword / Axe
   ctx.fillStyle = u.team === 'knight' ? '#e2e8f0' : '#78350f';
