@@ -61,3 +61,4 @@
 | 57 | `Packed Top Tower Archers` | Fill the top tower with archers | Stationed a ring of 6 extra archers right inside the top tower rampart firing down onto the invading demon waves! |
 | 58 | `Talking Archers & Scary Demons` | Make all guys & demons talk | Added comic speech bubbles so archers shout battle cries ("FIRE!", "HOLD THE WALL!") and demons/orcs roar scary taunts ("GRAAAH!", "SMASH!", "RAWR!") during the siege! |
 | 59 | `Unstoppable Hero Archers` | Keep player-controlled guys from dying so you never lose control | Protected both player-controlled Hero Archers (Blue on Arrows, Gold on WASD) from dying and added auto-respawn so you always keep full control! |
+| 60 | `Full Blazing Archer Wall` | Send a huge wall of archers right now | Increased starting tower archers to 24 (30 total with top tower & heroes) for a massive non-stop arrow storm at silky 60 FPS! |

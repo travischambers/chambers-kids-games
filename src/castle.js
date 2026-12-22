@@ -51,16 +51,16 @@ export function resetCastle(castle) {
     { hero: true, ctrl: 'wasd', x: 122, y: h * 0.64, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#fbbf24' },
   ];
 
-  // Plus 14 AI tower archers lined up cleanly in two staggered rows!
-  const count = 14;
+  // Plus 24 AI tower archers lined up cleanly in two staggered rows!
+  const count = 24;
   for (let i = 0; i < count; i++) {
     castle.archers.push({
       hero: false,
-      x: i % 2 === 0 ? 74 : 114,
-      y: 64 + (i / (count - 1)) * Math.max(180, h - 128),
+      x: i % 2 === 0 ? 70 : 112,
+      y: 54 + (i / (count - 1)) * Math.max(180, h - 108),
       hp: 45,
       maxHp: 45,
-      timer: 0.2 + i * 0.08,
+      timer: 0.1 + i * 0.05,
       pull: 0,
       color: '#059669',
     });
