@@ -47,11 +47,11 @@ export function resetCastle(castle) {
 
   // Two brave hero knights + starting garrison!
   castle.soldiers = [
-    { id: 'hero1', hero: true, ctrl: 'arrows', x: 250, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
-    { id: 'hero2', hero: true, ctrl: 'wasd', x: 250, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
-    { id: 'g1', hero: false, x: 220, y: h * 0.28, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
-    { id: 'g2', hero: false, x: 220, y: h * 0.50, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
-    { id: 'g3', hero: false, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 250, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
+    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 250, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
+    { id: 'g1', hero: false, mounted: true, x: 220, y: h * 0.28, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'g2', hero: false, mounted: false, x: 220, y: h * 0.50, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'g3', hero: false, mounted: true, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
   ];
 
   // Start with a 10-orc army wave + giant troll marching in!
@@ -216,6 +216,7 @@ export function updateCastle(castle, effects, dt) {
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
+      mounted: Math.random() < 0.35,
       x: gateX + 18,
       y: h * (0.38 + Math.random() * 0.24),
       vx: 0,
@@ -545,9 +546,64 @@ function drawKnight(ctx, s) {
     ctx.strokeStyle = s.color;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.arc(0, s.mounted ? 4 : 0, s.mounted ? 24 : 19, 0, Math.PI * 2);
     ctx.stroke();
   }
+
+  // Charging armored warhorse underneath mounted knights!
+  if (s.mounted) {
+    ctx.save();
+    ctx.translate(0, 10);
+    // Galloping horse legs
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11, 5);
+    ctx.lineTo(-14, 15);
+    ctx.moveTo(-4, 5);
+    ctx.lineTo(-2, 15);
+    ctx.moveTo(6, 5);
+    ctx.lineTo(9, 15);
+    ctx.moveTo(12, 5);
+    ctx.lineTo(15, 14);
+    ctx.stroke();
+
+    // Flowing tail
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-17, -2);
+    ctx.quadraticCurveTo(-24, 2, -22, 10);
+    ctx.stroke();
+
+    // Horse body
+    ctx.fillStyle = s.hero ? '#92400e' : '#a16207';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-17, -6, 33, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Horse neck & head
+    ctx.beginPath();
+    ctx.roundRect(10, -16, 10, 15, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(20, -13, 6, 4.2, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden saddle blanket
+    ctx.fillStyle = s.color;
+    ctx.fillRect(-7, -7, 14, 8);
+    ctx.restore();
+  }
+
+  // Lift knight up onto the saddle when mounted!
+  if (s.mounted) ctx.translate(-1, -7);
 
   // Sword slash arc!
   if (s.slash > 0.1) {
