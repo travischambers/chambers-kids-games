@@ -38,6 +38,7 @@ export function createBuilderState() {
       { x: 0.45, y: 0.10, s: 1.4, v: 0.006 },
       { x: 0.78, y: 0.18, s: 0.95, v: 0.01 },
     ],
+    animals: [],
   };
   resetBuilder(b);
   return b;
@@ -47,7 +48,7 @@ export function resetBuilder(b) {
   b.blocks.clear();
   b.cols = Math.ceil(window.innerWidth / TILE);
   b.rows = Math.ceil(window.innerHeight / TILE);
-  b.groundRow = Math.max(8, b.rows - 3);
+  b.groundRow = Math.max(10, b.rows - 3);
 
   // Lush blocky grass & dirt ground!
   for (let c = 0; c <= b.cols; c++) {
@@ -57,26 +58,72 @@ export function resetBuilder(b) {
     }
   }
 
-  // Cute inviting starter castle gate in the center so kids can build right onto it!
+  // GRAND PINK & GOLD CASTLE with twin towers, glass windows, lanterns & a bathroom!
   const mid = Math.floor(b.cols * 0.5);
   const g = b.groundRow;
-  for (let r = g - 1; r >= g - 4; r--) {
-    b.blocks.set(`${mid - 4},${r}`, 'stone');
-    b.blocks.set(`${mid - 3},${r}`, 'stone');
-    b.blocks.set(`${mid + 3},${r}`, 'stone');
-    b.blocks.set(`${mid + 4},${r}`, 'stone');
+
+  // Main pink courtyard wall
+  for (let c = mid - 6; c <= mid + 6; c++) {
+    for (let r = g - 5; r <= g - 1; r++) {
+      b.blocks.set(`${c},${r}`, 'pink');
+    }
   }
-  for (let c = mid - 4; c <= mid + 4; c++) {
-    b.blocks.set(`${c},${g - 5}`, 'stone');
+
+  // Arched wooden front gate opening (with cozy open interior!)
+  for (let c = mid - 1; c <= mid + 1; c++) {
+    for (let r = g - 3; r <= g - 1; r++) {
+      b.blocks.delete(`${c},${r}`);
+    }
   }
-  // Castle battlements + glowing torches + pink/gold banner accents!
+  b.blocks.set(`${mid},${g - 4}`, 'gold');
+
+  // Cute castle bathroom right inside the left side!
+  b.blocks.delete(`${mid - 4},${g - 1}`);
+  b.blocks.delete(`${mid - 4},${g - 2}`);
+  b.blocks.set(`${mid - 4},${g - 1}`, 'toilet');
+
+  // Sparkling glass sky windows
+  b.blocks.set(`${mid - 3},${g - 3}`, 'glass');
+  b.blocks.set(`${mid + 3},${g - 3}`, 'glass');
+  b.blocks.set(`${mid - 4},${g - 4}`, 'glass');
+  b.blocks.set(`${mid + 4},${g - 4}`, 'glass');
+
+  // Tall twin left & right Pink/Gold Towers!
+  for (const side of [-1, 1]) {
+    const tc = mid + side * 6;
+    for (let r = g - 10; r <= g - 1; r++) {
+      b.blocks.set(`${tc - 1},${r}`, 'pink');
+      b.blocks.set(`${tc},${r}`, 'pink');
+      b.blocks.set(`${tc + 1},${r}`, 'pink');
+    }
+    // Tower glass windows
+    b.blocks.set(`${tc},${g - 7}`, 'glass');
+    b.blocks.set(`${tc},${g - 9}`, 'glass');
+    // Golden crown battlements & glowing lanterns!
+    b.blocks.set(`${tc - 1},${g - 11}`, 'gold');
+    b.blocks.set(`${tc + 1},${g - 11}`, 'gold');
+    b.blocks.set(`${tc},${g - 11}`, 'gold');
+    b.blocks.set(`${tc},${g - 12}`, 'gold');
+    b.blocks.set(`${tc},${g - 13}`, 'torch');
+  }
+
+  // Center roof battlements + lanterns
   for (let c = mid - 4; c <= mid + 4; c += 2) {
-    b.blocks.set(`${c},${g - 6}`, 'stone');
+    b.blocks.set(`${c},${g - 6}`, 'gold');
   }
-  b.blocks.set(`${mid - 4},${g - 7}`, 'torch');
-  b.blocks.set(`${mid + 4},${g - 7}`, 'torch');
-  b.blocks.set(`${mid},${g - 6}`, 'pink');
-  b.blocks.set(`${mid},${g - 7}`, 'gold');
+  b.blocks.set(`${mid - 2},${g - 6}`, 'torch');
+  b.blocks.set(`${mid + 2},${g - 6}`, 'torch');
+
+  // Cute roaming blocky Minecraft-style animals!
+  const types = ['sheep', 'pig', 'cow', 'chicken', 'pig', 'sheep', 'chicken', 'cow'];
+  b.animals = types.map((type, idx) => ({
+    type,
+    x: 90 + (idx / types.length) * Math.max(400, window.innerWidth - 180),
+    dir: idx % 2 === 0 ? 1 : -1,
+    speed: type === 'chicken' ? 42 : type === 'pig' ? 30 : 24,
+    hopPhase: Math.random() * Math.PI * 2,
+    turnTimer: 2 + Math.random() * 4,
+  }));
 }
 
 export function resizeBuilder(b) {
@@ -187,6 +234,21 @@ export function updateBuilder(b, dt) {
     cl.x += cl.v * dt;
     if (cl.x > 1.15) cl.x = -0.15;
   }
+
+  // Cute roaming Minecraft-style animals wandering along the grass!
+  if (!b.animals) return;
+  const maxX = Math.max(300, window.innerWidth - 40);
+  for (const a of b.animals) {
+    a.hopPhase += dt * (a.type === 'chicken' ? 8 : 5);
+    a.turnTimer -= dt;
+    if (a.turnTimer <= 0) {
+      a.turnTimer = 2 + Math.random() * 4;
+      a.dir = Math.random() < 0.5 ? -1 : 1;
+    }
+    a.x += a.dir * a.speed * dt;
+    if (a.x < 40) { a.x = 40; a.dir = 1; }
+    if (a.x > maxX) { a.x = maxX; a.dir = -1; }
+  }
 }
 
 export function renderBuilder(ctx, width, height, box, b, effects) {
@@ -239,6 +301,14 @@ export function renderBuilder(ctx, width, height, box, b, effects) {
     const def = PALETTE.find((p) => p.id === id);
     if (!def) continue;
     drawBlock(ctx, c * TILE, r * TILE, TILE, def);
+  }
+
+  // 2b. Cute roaming Minecraft-style blocky animals on the grass!
+  if (b.animals) {
+    const groundY = b.groundRow * TILE;
+    for (const a of b.animals) {
+      drawAnimal(ctx, a, groundY);
+    }
   }
 
   // 3. Hover placement ghost outline
@@ -307,6 +377,72 @@ export function renderBuilder(ctx, width, height, box, b, effects) {
     ctx.fillStyle = isSel ? '#fef08a' : 'rgba(255, 255, 255, 0.78)';
     ctx.fillText(def.name, sx + hb.slotW * 0.5, sy + hb.h - 14);
   });
+
+  ctx.restore();
+}
+
+function drawAnimal(ctx, a, groundY) {
+  ctx.save();
+  const hop = Math.abs(Math.sin(a.hopPhase)) * (a.type === 'chicken' ? 6 : 2.5);
+  ctx.translate(a.x, groundY - hop);
+  ctx.scale(a.dir, 1);
+
+  if (a.type === 'pig') {
+    // Cute blocky pink pig!
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillRect(-16, -20, 32, 16);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(10, -24, 14, 14); // head
+    ctx.fillStyle = '#db2777';
+    ctx.fillRect(20, -18, 6, 6); // snout
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(18, -22, 3, 3); // eye
+    // Legs
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-13, -5, 5, 6);
+    ctx.fillRect(8, -5, 5, 6);
+  } else if (a.type === 'sheep') {
+    // Fluffy white blocky sheep!
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-18, -24, 34, 19);
+    ctx.strokeRect(-18, -24, 34, 19);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(12, -22, 12, 12); // face
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(18, -19, 3, 3); // eye
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-14, -5, 5, 6);
+    ctx.fillRect(8, -5, 5, 6);
+  } else if (a.type === 'cow') {
+    // Cute spotted blocky cow!
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-20, -26, 38, 20);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-12, -22, 10, 8);
+    ctx.fillRect(4, -18, 8, 7);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(14, -28, 13, 14); // head
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(22, -24, 3, 3); // eye
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-16, -6, 5, 7);
+    ctx.fillRect(10, -6, 5, 7);
+  } else {
+    // Tiny hopping golden-beaked chicken!
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-8, -14, 15, 11);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(3, -18, 4, 4); // comb
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(7, -11, 5, 4); // beak
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(4, -12, 2, 2); // eye
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-4, -3, 2, 4);
+    ctx.fillRect(2, -3, 2, 4);
+  }
 
   ctx.restore();
 }
