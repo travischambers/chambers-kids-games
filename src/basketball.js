@@ -774,7 +774,7 @@ function drawReferee(ctx, ref, floorY) {
   ctx.save();
   const hop = ref.celebrate > 0 ? Math.abs(Math.sin(ref.celebrate * 10)) * 26 : 0;
   ctx.translate(ref.x, floorY - hop);
-  ctx.scale(5.5, 5.5);
+  ctx.scale(4.2, 4.2);
 
   // Legs
   ctx.strokeStyle = '#0f172a';
@@ -871,7 +871,7 @@ function drawReferee(ctx, ref, floorY) {
 function drawPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.scale(3.2, 3.2);
+  ctx.scale(6.0, 6.0);
 
   // Subtle white triangle arrow over the human-controlled #1 player on each team
   if (p.isHuman) {
