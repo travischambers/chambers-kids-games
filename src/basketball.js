@@ -625,7 +625,7 @@ export function renderBasketball(ctx, width, height, box, bball, effects) {
 
   // Talking striped-shirt Referee!
   if (bball.ref) {
-    drawReferee(ctx, bball.ref, rect.y + rect.h - 102);
+    drawReferee(ctx, bball.ref, rect.y + rect.h - 190);
   }
 
   // All 8 players
@@ -753,9 +753,9 @@ function refSay(ref, line) {
 
 function drawReferee(ctx, ref, floorY) {
   ctx.save();
-  const hop = ref.celebrate > 0 ? Math.abs(Math.sin(ref.celebrate * 10)) * 22 : 0;
+  const hop = ref.celebrate > 0 ? Math.abs(Math.sin(ref.celebrate * 10)) * 26 : 0;
   ctx.translate(ref.x, floorY - hop);
-  ctx.scale(3.0, 3.0);
+  ctx.scale(5.5, 5.5);
 
   // Legs
   ctx.strokeStyle = '#0f172a';

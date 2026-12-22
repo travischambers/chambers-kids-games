@@ -28,3 +28,4 @@
 | 24 | `Talking Referee` | Add a ref and make them talk | Added a striped-shirt referee with a cap and whistle who follows the ball, hops with arms raised on every score, blows a trill whistle, shows a comic speech bubble, and actually calls the shots out loud using Web Speech! |
 | 25 | `Mega Titan Players` | Make the guys 100 times bigger | Scaled the players up to hilariously massive 3.2x giant titans so they tower right up to the hoops while still fitting on the court! |
 | 26 | `Giant Referee` | Make the ref huge / way bigger | Scaled the talking striped-shirt referee up to 3.0x giant size to match the titan players! |
+| 27 | `Colossal Godzilla Ref` | Make the ref 100 more times bigger | Scaled the talking referee up to a colossal 5.5x giant filling the whole arena behind the players! |
