@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { audio } from './audio.js';
-import { createEffects, clearEffects, spawnImpactPulse, spawnBurst, updateEffects } from './effects.js';
+import { createEffects, clearEffects, spawnImpactPulse, spawnBurst, spawnExplosion, updateEffects } from './effects.js';
 import { computeBallRadius, createBall, updateEntityVisuals } from './entities.js';
 import { updateEvents, resetEvents } from './events.js';
 import {
@@ -39,37 +39,59 @@ const state = {
   simTimeSec: 0,
 };
 
-function layoutNameplates() {
+function layoutNameplates(rescatter = false) {
   const box = state.box;
-  const w = 112;
-  const h = 38;
-  const margin = 8;
+  const w = 122;
+  const h = 44;
+  const margin = 26;
+  const placed = [];
 
   for (let i = 0; i < state.nameplates.length; i++) {
     const np = state.nameplates[i];
-    let x = box.cx - w * 0.5;
-    let y = box.top + margin;
 
-    if (np.side === 'top') {
-      x = box.left + box.width * np.t - w * 0.5;
-      y = box.top + margin;
-    } else if (np.side === 'bottom') {
-      x = box.left + box.width * np.t - w * 0.5;
-      y = box.bottom - h - margin;
-    } else if (np.side === 'right') {
-      x = box.right - w - margin;
-      y = box.top + box.height * np.t - h * 0.5;
-    } else if (np.side === 'left') {
-      x = box.left + margin;
-      y = box.top + box.height * np.t - h * 0.5;
+    if (rescatter || np.relX == null || np.relY == null) {
+      let rx = 0.5;
+      let ry = 0.5;
+      let x = 0;
+      let y = 0;
+      const minX = box.left + margin;
+      const maxX = Math.max(minX + 1, box.right - w - margin);
+      const minY = box.top + margin;
+      const maxY = Math.max(minY + 1, box.bottom - h - margin);
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        x = minX + Math.random() * (maxX - minX);
+        y = minY + Math.random() * (maxY - minY);
+        const cx = x + w * 0.5;
+        const cy = y + h * 0.5;
+
+        // Keep clear of the center so nobody gets blown up on frame 1
+        const distCenter = Math.hypot(cx - box.cx, cy - box.cy);
+        if (distCenter < 115) continue;
+
+        // Keep clear of other nameplates
+        const overlaps = placed.some(
+          (p) => Math.abs(cx - p.cx) < w + 24 && Math.abs(cy - p.cy) < h + 24
+        );
+        if (!overlaps) break;
+      }
+
+      rx = box.width > 0 ? (x + w * 0.5 - box.left) / box.width : 0.5;
+      ry = box.height > 0 ? (y + h * 0.5 - box.top) / box.height : 0.5;
+      np.relX = rx;
+      np.relY = ry;
     }
 
-    np.rect = {
-      x: Math.max(box.left + 4, Math.min(box.right - w - 4, x)),
-      y: Math.max(box.top + 4, Math.min(box.bottom - h - 4, y)),
+    const px = box.left + np.relX * box.width - w * 0.5;
+    const py = box.top + np.relY * box.height - h * 0.5;
+    const rect = {
+      x: Math.max(box.left + 8, Math.min(box.right - w - 8, px)),
+      y: Math.max(box.top + 8, Math.min(box.bottom - h - 8, py)),
       w,
       h,
     };
+    np.rect = rect;
+    placed.push({ cx: rect.x + w * 0.5, cy: rect.y + h * 0.5 });
   }
 }
 
@@ -77,10 +99,12 @@ function initNameplates() {
   state.nameplates = CONFIG.nameplates.map((cfg) => ({
     ...cfg,
     out: false,
-    rect: { x: 0, y: 0, w: 112, h: 38 },
+    relX: null,
+    relY: null,
+    rect: { x: 0, y: 0, w: 122, h: 44 },
   }));
   state.winner = null;
-  layoutNameplates();
+  layoutNameplates(true);
 }
 
 function checkNameplateHits() {
@@ -103,15 +127,14 @@ function checkNameplateHits() {
 
       if (dist <= r) {
         np.out = true;
-        spawnBurst(state.effects, closestX, closestY, np.color, 20);
-        spawnImpactPulse(state.effects, closestX, closestY, np.side, 1.25, np.color);
+        spawnExplosion(state.effects, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, np.color);
         audio.playOut();
 
         const remaining = state.nameplates.filter((p) => !p.out);
         if (remaining.length === 1) {
           state.winner = remaining[0];
           const wr = state.winner.rect;
-          spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 28);
+          spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 32);
           audio.playWinner();
         }
         break;

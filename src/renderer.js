@@ -44,17 +44,20 @@ export function renderScene(ctx, width, height, state, nowSec) {
     drawTrail(ctx, entities[i], nowSec);
   }
 
-  // 4. Impact pulse rings and particle bursts (clipped cleanly inside the chamber)
+  // 4. Impact pulse rings, particle bursts, and explosion pop texts
   drawPulses(ctx, effects);
   drawParticles(ctx, effects);
 
-  // 5. Player nameplates mounted around the inside edges of the box
+  // 5. Player nameplates scattered inside the grid
   drawNameplates(ctx, state.box, state.nameplates, state.winner, nowSec);
 
   // 6. Entities (pink ball + any future entities)
   for (let i = 0; i < entities.length; i++) {
     drawEntity(ctx, entities[i]);
   }
+
+  // 6b. Giant comic pop texts on explosion
+  drawPopTexts(ctx, effects);
 
   // 7. Subtle winner banner when only one name remains
   if (state.winner) {
@@ -145,12 +148,45 @@ function drawParticles(ctx, effects) {
     const pt = effects.particles[i];
     const t = pt.age / pt.duration;
     const alpha = Math.max(0, 1 - t);
+    const size = Math.max(1.5, (pt.radius || 4) * (1 - t * 0.45));
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.translate(pt.x, pt.y);
     ctx.fillStyle = pt.color || CONFIG.colors.ballCore;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, Math.max(1, (pt.radius || 4) * (1 - t * 0.5)), 0, Math.PI * 2);
-    ctx.fill();
+    if (pt.shape === 'rect') {
+      ctx.rotate(pt.rotation || 0);
+      ctx.fillRect(-size, -size * 0.55, size * 2, size * 1.1);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPopTexts(ctx, effects) {
+  if (!effects.popTexts || effects.popTexts.length === 0) return;
+  for (let i = 0; i < effects.popTexts.length; i++) {
+    const txt = effects.popTexts[i];
+    const t = txt.age / txt.duration;
+    const popScale = t < 0.16 ? 0.4 + (t / 0.16) * 0.9 : 1.3 - (t - 0.16) * 0.35;
+    const alpha = t < 0.65 ? 1 : Math.max(0, (1 - t) / 0.35);
+
+    ctx.save();
+    ctx.translate(txt.x, txt.y);
+    ctx.scale(popScale, popScale);
+    ctx.globalAlpha = alpha;
+    ctx.font = '900 38px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(10, 16, 32, 0.92)';
+    ctx.strokeText(txt.text, 0, 0);
+    ctx.shadowColor = txt.color || '#ffd166';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#fff3b0';
+    ctx.fillText(txt.text, 0, 0);
     ctx.restore();
   }
 }
@@ -164,26 +200,22 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
 
   for (let i = 0; i < nameplates.length; i++) {
     const np = nameplates[i];
+    if (np.out) continue; // Blown up!
+
     const isWinner = winner && winner.id === np.id;
     const r = np.rect;
     const cx = r.x + r.w * 0.5;
     const cy = r.y + r.h * 0.5;
 
     ctx.save();
-    const radius = 10;
+    const radius = 12;
     ctx.beginPath();
     ctx.roundRect(r.x, r.y, r.w, r.h, radius);
 
-    if (np.out) {
-      ctx.fillStyle = 'rgba(20, 28, 46, 0.55)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 85, 115, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    } else if (isWinner) {
+    if (isWinner) {
       const pulse = 0.7 + 0.3 * Math.sin(nowSec * 6);
       ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = 18 * pulse;
+      ctx.shadowBlur = 20 * pulse;
       ctx.fillStyle = 'rgba(65, 50, 14, 0.92)';
       ctx.fill();
       ctx.strokeStyle = '#ffd166';
@@ -191,7 +223,7 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
       ctx.stroke();
     } else {
       ctx.shadowColor = np.color;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 12;
       ctx.fillStyle = 'rgba(13, 25, 50, 0.9)';
       ctx.fill();
       ctx.strokeStyle = np.color;
@@ -200,19 +232,9 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
     }
 
     ctx.shadowBlur = 0;
-    ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
-    ctx.fillStyle = np.out ? 'rgba(160, 175, 205, 0.42)' : isWinner ? '#ffe599' : '#f4f8ff';
-    ctx.fillText(np.name, cx, cy + 1);
-
-    if (np.out) {
-      // Crisp diagonal strikethrough + subtle OUT tag
-      ctx.strokeStyle = 'rgba(255, 79, 130, 0.8)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(r.x + 12, cy);
-      ctx.lineTo(r.x + r.w - 12, cy);
-      ctx.stroke();
-    }
+    ctx.font = np.font || '700 20px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
+    ctx.fillStyle = isWinner ? '#ffe599' : '#f4f8ff';
+    ctx.fillText(np.name, cx, cy + (np.font ? 2 : 1));
 
     ctx.restore();
   }
@@ -254,16 +276,18 @@ function drawWinnerBanner(ctx, box, winner, nowSec) {
 function drawPulses(ctx, effects) {
   for (let i = 0; i < effects.pulses.length; i++) {
     const p = effects.pulses[i];
+    if (p.age < 0) continue;
     const t = p.age / p.duration;
     const easeOut = 1 - Math.pow(1 - t, 3);
     const radius = 8 + p.maxRadius * easeOut;
-    const alpha = (1 - t) * (1 - t) * 0.58 * Math.min(1.2, p.intensity);
+    const alpha = (1 - t) * (1 - t) * 0.65 * Math.min(1.2, p.intensity);
 
     ctx.save();
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(${CONFIG.colors.trailRgb}, ${alpha.toFixed(3)})`;
-    ctx.lineWidth = Math.max(1, 3.2 * (1 - t));
+    ctx.strokeStyle = p.color && p.color.startsWith('#') ? p.color : `rgba(${CONFIG.colors.trailRgb}, ${alpha.toFixed(3)})`;
+    ctx.globalAlpha = p.color && p.color.startsWith('#') ? alpha : 1;
+    ctx.lineWidth = Math.max(1, 3.8 * (1 - t));
     ctx.stroke();
 
     // Soft inner glow flash right at the contact point

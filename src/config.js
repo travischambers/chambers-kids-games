@@ -22,13 +22,13 @@ export const CONFIG = {
     trailRgb: '255, 92, 170',
   },
 
-  // Player nameplates placed around the box walls
+  // Player nameplates scattered anywhere inside the grid
   nameplates: [
-    { id: 'rocky', name: 'Rocky', side: 'top', t: 0.28, color: '#5ce1e6' },
-    { id: 'ava', name: 'Ava', side: 'top', t: 0.72, color: '#a78bfa' },
-    { id: 'archie', name: 'Archie', side: 'right', t: 0.5, color: '#ffd166' },
-    { id: 'stella', name: 'Stella', side: 'bottom', t: 0.72, color: '#6ee7b7' },
-    { id: 'caroline', name: 'Caroline', side: 'bottom', t: 0.28, color: '#fb923c' },
+    { id: 'rocky', name: 'Rocky', color: '#5ce1e6' },
+    { id: 'ava', name: 'Ava', color: '#a78bfa', font: 'italic 700 28px "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive' },
+    { id: 'archie', name: 'Archie', color: '#ffd166' },
+    { id: 'stella', name: 'Stella', color: '#6ee7b7' },
+    { id: 'caroline', name: 'Caroline', color: '#fb923c' },
   ],
 
   // Layout & enclosure geometry

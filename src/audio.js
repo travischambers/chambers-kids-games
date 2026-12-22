@@ -128,26 +128,57 @@ class AudioEngine {
   }
 
   /**
-   * Playful descending "boop-bop" when a name gets knocked out.
+   * Big satisfying explosion boom when a name gets hit!
    */
   playOut() {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(360, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+    // Deep sub-bass thump
+    const boom = this.ctx.createOscillator();
+    boom.type = 'sawtooth';
+    boom.frequency.setValueAtTime(160, now);
+    boom.frequency.exponentialRampToValueAtTime(36, now + 0.38);
 
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.28, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    const boomFilter = this.ctx.createBiquadFilter();
+    boomFilter.type = 'lowpass';
+    boomFilter.frequency.setValueAtTime(420, now);
+    boomFilter.frequency.exponentialRampToValueAtTime(80, now + 0.38);
 
-    osc.connect(gain);
-    gain.connect(this.compressor);
-    osc.start(now);
-    osc.stop(now + 0.28);
+    const boomGain = this.ctx.createGain();
+    boomGain.gain.setValueAtTime(0.0001, now);
+    boomGain.gain.linearRampToValueAtTime(0.45, now + 0.008);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+    boom.connect(boomFilter);
+    boomFilter.connect(boomGain);
+    boomGain.connect(this.compressor);
+    boom.start(now);
+    boom.stop(now + 0.44);
+
+    // Filtered noise burst for crunchy crackle
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.28);
+    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const noiseFilter = this.ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.setValueAtTime(750, now);
+    noiseFilter.Q.setValueAtTime(0.8, now);
+
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.32, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(this.compressor);
+    noise.start(now);
   }
 
   /**
