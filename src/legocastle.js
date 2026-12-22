@@ -21,6 +21,7 @@ export const LEGO_PALETTE = [
   { id: 'archer', name: '+Archer', color: '#10b981', top: '#6ee7b7', dark: '#064e3b', spawn: 'archer' },
   { id: 'catapult', name: '+Pult', color: '#d97706', top: '#fde68a', dark: '#78350f', spawn: 'catapult' },
   { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
+  { id: 'badknight', name: '+DarkKt', color: '#dc2626', top: '#f87171', dark: '#450a0a', spawn: 'badknight' },
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
   { id: 'trap', name: 'Trap', color: '#64748b', top: '#fde047', dark: '#1e293b', trap: true },
@@ -132,22 +133,24 @@ export function resetLego(s) {
 function makeUnit(team, x, y) {
   const isGoodTroll = team === 'goodtroll';
   const isTroll = team === 'troll' || isGoodTroll;
+  const isBadKnight = team === 'badknight';
   const isOrcKing = team === 'orcking';
   const isArcher = team === 'archer';
   const isCatapult = team === 'catapult';
   return {
-    team: team === 'orc' || team === 'troll' || isOrcKing ? 'orc' : 'knight',
+    team: team === 'orc' || team === 'troll' || isBadKnight || isOrcKing ? 'orc' : 'knight',
     isTroll,
     isGoodTroll,
+    isBadKnight,
     isOrcKing,
     isArcher,
     isCatapult,
     isKing: isOrcKing,
     x,
     y,
-    hp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
-    maxHp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
-    dir: team === 'troll' || isOrcKing || team === 'orc' ? -1 : 1,
+    hp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
+    maxHp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
+    dir: team === 'troll' || isBadKnight || isOrcKing || team === 'orc' ? -1 : 1,
     cd: 0,
     slash: 0,
     hop: Math.random() * Math.PI * 2,
@@ -159,8 +162,8 @@ export function resizeLego(s) {
 }
 
 function getHotbarRect(width, height) {
-  const slotW = 56;
-  const gap = 5;
+  const slotW = 52;
+  const gap = 4;
   const totalW = LEGO_PALETTE.length * slotW + (LEGO_PALETTE.length - 1) * gap + 18;
   return {
     x: width * 0.5 - totalW * 0.5,
@@ -828,12 +831,12 @@ function drawLegoUnit(ctx, u) {
   }
 
   // Minifig legs
-  ctx.fillStyle = u.team === 'knight' ? '#1e3a8a' : '#052e16';
+  ctx.fillStyle = u.isBadKnight ? '#18181b' : u.team === 'knight' ? '#1e3a8a' : '#052e16';
   ctx.fillRect(-7, 8, 5, 13);
   ctx.fillRect(2, 8, 5, 13);
 
   // Minifig torso
-  ctx.fillStyle = u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.fillStyle = u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.4;
   ctx.fillRect(-9, -6, 18, 15);
