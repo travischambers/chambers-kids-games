@@ -7,7 +7,7 @@ import { spawnBurst } from './effects.js';
  * - Spawn Good Knights and Green Orcs right onto your creation and watch them battle!
  * - Right-click or use Break tool to remove bricks.
  */
-const TILE = 24;
+const TILE = 46;
 
 export const LEGO_PALETTE = [
   { id: 'gray', name: 'Gray', color: '#94a3b8', top: '#cbd5e1', dark: '#475569' },
