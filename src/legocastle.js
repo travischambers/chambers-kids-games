@@ -23,6 +23,7 @@ export const LEGO_PALETTE = [
   { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
+  { id: 'trap', name: 'Trap', color: '#64748b', top: '#fde047', dark: '#1e293b', trap: true },
   { id: 'erase', name: 'Break', color: '#1e293b', top: '#f87171', dark: '#0f172a', erase: true },
 ];
 
@@ -31,6 +32,7 @@ export function createLegoState() {
     blocks: new Map(),
     units: [],
     projectiles: [],
+    traps: [],
     keys: new Set(),
     selected: 0,
     drawing: false,
@@ -46,6 +48,7 @@ export function resetLego(s) {
   s.blocks.clear();
   s.units = [];
   s.projectiles = [];
+  s.traps = [];
   const cols = Math.ceil(window.innerWidth / TILE);
   const rows = Math.ceil(window.innerHeight / TILE);
   s.groundRow = Math.max(10, rows - 3);
@@ -161,6 +164,20 @@ export function setupLegoInput(canvas, state) {
     const col = Math.floor(pt.x / TILE);
     const row = Math.floor(pt.y / TILE);
     const key = `${col},${row}`;
+
+    if (tool.trap && !forceErase) {
+      if (!s.traps) s.traps = [];
+      if (s.traps.length < 12) {
+        s.traps.push({
+          x: pt.x,
+          cageY: 44, // hangs high overhead until sprung!
+          state: 'armed', // 'armed' | 'falling' | 'closed'
+        });
+        spawnBurst(state.effects, pt.x, s.groundRow * TILE - 6, '#fde047', 8);
+        audio.playBounce(600, 0, 'top');
+      }
+      return;
+    }
 
     if (tool.spawn && !forceErase) {
       if (s.units.length < 120) {
@@ -327,6 +344,11 @@ export function updateLego(s, effects, dt) {
       }
     }
 
+    if (u.trapped) {
+      // Caught inside a dropped iron cage!
+      continue;
+    }
+
     if (targetIdx !== -1) {
       const target = s.units[targetIdx];
       const dx = target.x - u.x;
@@ -384,6 +406,32 @@ export function updateLego(s, effects, dt) {
       }
     }
     u.x = Math.max(28, Math.min(maxX, u.x));
+  }
+
+  // Update booby-trap dropping cages!
+  if (!s.traps) s.traps = [];
+  for (const tr of s.traps) {
+    if (tr.state === 'armed') {
+      const trigger = s.units.find((u) => u.team === 'orc' && !u.trapped && Math.abs(u.x - tr.x) < 28);
+      if (trigger) {
+        tr.state = 'falling';
+        audio.playShockwave();
+      }
+    } else if (tr.state === 'falling') {
+      tr.cageY += 760 * dt;
+      const targetY = s.groundRow * TILE - 56;
+      if (tr.cageY >= targetY) {
+        tr.cageY = targetY;
+        tr.state = 'closed';
+        audio.playCrack(2);
+        spawnBurst(effects, tr.x, s.groundRow * TILE - 8, '#cbd5e1', 16);
+        for (const u of s.units) {
+          if (u.team === 'orc' && Math.abs(u.x - tr.x) < 34) {
+            u.trapped = true;
+          }
+        }
+      }
+    }
   }
 
   // Update flying arrows & catapult boulders!
@@ -448,6 +496,42 @@ export function renderLego(ctx, width, height, box, s, effects) {
   // LEGO minifig Knights, Archers, Catapults, Orcs & Trolls!
   for (const u of s.units) {
     drawLegoUnit(ctx, u);
+  }
+
+  // Dropping iron booby-trap cages!
+  if (s.traps) {
+    const gy = s.groundRow * TILE;
+    for (const tr of s.traps) {
+      ctx.save();
+      // Pressure plate on the ground
+      ctx.fillStyle = tr.state === 'armed' ? '#fde047' : '#64748b';
+      ctx.fillRect(tr.x - 26, gy - 5, 52, 6);
+
+      // Faint rope/cable holding the hanging cage
+      if (tr.state !== 'closed') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tr.x, 0);
+        ctx.lineTo(tr.x, tr.cageY);
+        ctx.stroke();
+      }
+
+      // Iron cage frame & vertical bars!
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.fillRect(tr.x - 30, tr.cageY, 60, 56);
+      ctx.strokeRect(tr.x - 30, tr.cageY, 60, 56);
+      ctx.lineWidth = 2;
+      for (let bx = -20; bx <= 20; bx += 10) {
+        ctx.beginPath();
+        ctx.moveTo(tr.x + bx, tr.cageY);
+        ctx.lineTo(tr.x + bx, tr.cageY + 56);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // Flying arrows & catapult boulders!
@@ -521,6 +605,11 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('👑', sx + hb.slotW * 0.5, sy + 15);
+    } else if (def.trap) {
+      ctx.font = '800 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🪤', sx + hb.slotW * 0.5, sy + 15);
     } else if (def.spawn) {
       ctx.font = '800 16px sans-serif';
       ctx.textAlign = 'center';
