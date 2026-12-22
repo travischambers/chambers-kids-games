@@ -45,10 +45,11 @@ export function resetCastle(castle) {
   castle.archerTimer = 0.6;
   castle.gameOver = false;
 
-  // Two brave hero knights on warhorses + MASSIVE royal cavalry army lined up in formation!
+  // Two brave hero knights on warhorses + THE MASSIVE TITAN PALADIN + royal cavalry army!
   castle.soldiers = [
-    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
-    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
+    { id: 'titan', hero: true, titan: true, mounted: false, x: 380, y: h * 0.5, vx: 0, vy: 0, color: '#fde047', slash: 0, cd: 0, hp: 9999 },
+    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.40, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
+    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.60, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
   ];
 
   // Line up 3 crisp columns of soldiers & horses defending the castle gate!
@@ -362,14 +363,15 @@ export function updateCastle(castle, effects, dt) {
     s.x = Math.max(gateX + 12, Math.min(w - 22, s.x));
     s.y = Math.max(58, Math.min(h - 28, s.y));
 
-    // Sword slash any nearby enemy — Heroes one-shot regular foes, hit the Demon Troll super hard!
+    // Sword slash any nearby enemy — Heroes & the Titan Paladin hit super hard!
     if (s.cd <= 0) {
       for (let j = castle.orcs.length - 1; j >= 0; j--) {
         const o = castle.orcs[j];
-        if (Math.hypot(o.x - s.x, o.y - s.y) <= (s.hero ? 58 : 34) * Math.min(2.2, o.size)) {
-          s.cd = s.hero ? 0.18 : 0.48;
+        const reach = s.titan ? 105 : s.hero ? 58 : 34;
+        if (Math.hypot(o.x - s.x, o.y - s.y) <= reach * Math.min(2.2, o.size)) {
+          s.cd = s.titan ? 0.25 : s.hero ? 0.18 : 0.48;
           s.slash = 1;
-          const dmg = o.isDemon ? (s.hero ? 95 : 14) : (s.hero ? 9999 : 14);
+          const dmg = o.isDemon ? (s.titan ? 160 : s.hero ? 95 : 14) : (s.hero || s.titan ? 9999 : 14);
           o.hp -= dmg;
           o.x += o.isDemon ? 4 : 18;
           spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, o.isDemon ? '#f97316' : s.hero ? '#fef08a' : '#93c5fd', s.hero ? 12 : 6);
@@ -633,7 +635,7 @@ function drawArcher(ctx, ar) {
 function drawKnight(ctx, s) {
   ctx.save();
   ctx.translate(s.x, s.y);
-  const scale = s.hero ? 1.25 : 0.95;
+  const scale = s.titan ? 3.4 : s.hero ? 1.25 : 0.95;
   ctx.scale(scale, scale);
 
   if (s.hero) {
