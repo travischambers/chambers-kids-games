@@ -114,7 +114,7 @@ function makeUnit(team, x, y) {
   const isArcher = team === 'archer';
   const isCatapult = team === 'catapult';
   return {
-    team: isTroll || isOrcKing ? 'orc' : 'knight',
+    team: team === 'orc' || isTroll || isOrcKing ? 'orc' : 'knight',
     isTroll,
     isOrcKing,
     isArcher,
