@@ -14,7 +14,7 @@ import {
 } from './physics.js';
 import { renderScene } from './renderer.js';
 import { setupInput } from './input.js';
-import { createRaceState, resetRace, resizeRace, updateRace, renderRace } from './race.js';
+import { createRaceState, resetRace, resizeRace, setupRaceInput, updateRace, renderRace } from './race.js';
 import {
   createBasketballState,
   resetBasketball,
@@ -78,7 +78,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'lego', // 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'race', // 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -563,6 +563,7 @@ function init() {
   resetExperiment();
 
   setupInput(canvas, state);
+  setupRaceInput(canvas, state);
   setupBasketballInput(canvas, state);
   setupFootballInput(canvas, state);
   setupCastleInput(canvas, state);
