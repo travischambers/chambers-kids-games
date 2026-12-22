@@ -31,6 +31,14 @@ import {
   updateFootball,
   renderFootball,
 } from './football.js';
+import {
+  createCastleState,
+  resetCastle,
+  resizeCastle,
+  setupCastleInput,
+  updateCastle,
+  renderCastle,
+} from './castle.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
@@ -44,7 +52,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const state = {
-  mode: 'football', // 'football' | 'basketball' | 'race' | 'knockout'
+  mode: 'castle', // 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -53,6 +61,7 @@ const state = {
   race: null,
   basketball: null,
   football: null,
+  castle: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -373,6 +382,9 @@ function sizeCanvas() {
   if (state.football) {
     resizeFootball(state.football, newBox);
   }
+  if (state.castle) {
+    resizeCastle(state.castle);
+  }
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
@@ -384,6 +396,13 @@ function resetExperiment() {
     window.speechSynthesis.cancel();
   }
   clearEffects(state.effects);
+  if (state.mode === 'castle') {
+    if (!state.castle) state.castle = createCastleState(state.box);
+    else resetCastle(state.castle);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'football') {
     if (!state.football) state.football = createFootballState(state.box);
     else resetFootball(state.football, state.box, true);
@@ -487,6 +506,7 @@ function init() {
   setupInput(canvas, state);
   setupBasketballInput(canvas, state);
   setupFootballInput(canvas, state);
+  setupCastleInput(canvas, state);
 
   // Controls
   btnPause.addEventListener('click', () => {
@@ -514,6 +534,7 @@ function init() {
       if (state.race) state.race.keys.add(key);
       if (state.basketball) state.basketball.keys.add(key);
       if (state.football) state.football.keys.add(key);
+      if (state.castle) state.castle.keys.add(key);
     }
 
     if (event.code === 'Space') {
@@ -535,6 +556,7 @@ function init() {
     if (state.race) state.race.keys.delete(key);
     if (state.basketball) state.basketball.keys.delete(key);
     if (state.football) state.football.keys.delete(key);
+    if (state.castle) state.castle.keys.delete(key);
   });
 
   // Responsive resizing
@@ -558,7 +580,9 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'football' && state.football) {
+        if (state.mode === 'castle' && state.castle) {
+          updateCastle(state.castle, state.effects, fixedDtSec);
+        } else if (state.mode === 'football' && state.football) {
           updateFootball(state.football, state.effects, fixedDtSec);
         } else if (state.mode === 'basketball' && state.basketball) {
           updateBasketball(state.basketball, state.effects, fixedDtSec);
@@ -580,7 +604,9 @@ function init() {
       }
     }
 
-    if (state.mode === 'football' && state.football) {
+    if (state.mode === 'castle' && state.castle) {
+      renderCastle(ctx, viewWidth, viewHeight, state.box, state.castle, state.effects);
+    } else if (state.mode === 'football' && state.football) {
       renderFootball(ctx, viewWidth, viewHeight, state.box, state.football, state.effects);
     } else if (state.mode === 'basketball' && state.basketball) {
       renderBasketball(ctx, viewWidth, viewHeight, state.box, state.basketball, state.effects);

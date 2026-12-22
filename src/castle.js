@@ -1,0 +1,590 @@
+import { audio } from './audio.js';
+import { spawnBurst, spawnExplosion } from './effects.js';
+
+/**
+ * Epic Castle Defense vs. Orcs!
+ * - Grand stone castle with glowing towers & fluttering banners on the left.
+ * - Brave Knight defenders (Hero 1 on Arrows, Hero 2 on WASD, plus tower archers!).
+ * - Click/tap anywhere on the grass to drop in extra soldiers OR blast orcs!
+ * - Waves of angry green orcs marching from the forest edge on the right.
+ */
+export function createCastleState(box) {
+  const castle = {
+    rect: { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight },
+    hp: 100,
+    maxHp: 100,
+    wave: 1,
+    kills: 0,
+    orcs: [],
+    soldiers: [],
+    arrows: [],
+    popTexts: [],
+    keys: new Set(),
+    spawnTimer: 0.4,
+    archerTimer: 0,
+    gameOver: false,
+  };
+  resetCastle(castle);
+  return castle;
+}
+
+export function resetCastle(castle) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  castle.rect = { x: 0, y: 0, w, h };
+  castle.hp = 100;
+  castle.maxHp = 100;
+  castle.wave = 1;
+  castle.kills = 0;
+  castle.orcs = [];
+  castle.arrows = [];
+  castle.popTexts = [];
+  castle.spawnTimer = 0.5;
+  castle.archerTimer = 0.6;
+  castle.gameOver = false;
+
+  // Two brave hero knights + starting garrison!
+  castle.soldiers = [
+    { id: 'hero1', hero: true, ctrl: 'arrows', x: 250, y: h * 0.42, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
+    { id: 'hero2', hero: true, ctrl: 'wasd', x: 250, y: h * 0.58, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
+    { id: 'g1', hero: false, x: 220, y: h * 0.28, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'g2', hero: false, x: 220, y: h * 0.50, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+    { id: 'g3', hero: false, x: 220, y: h * 0.72, vx: 0, vy: 0, color: '#60a5fa', slash: 0, cd: 0, hp: 40 },
+  ];
+
+  // Start with a few orcs already marching in so action starts immediately!
+  for (let i = 0; i < 4; i++) {
+    spawnOrc(castle, w - 30 - i * 48);
+  }
+}
+
+export function resizeCastle(castle) {
+  castle.rect = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
+}
+
+function spawnOrc(castle, startX = null) {
+  const { w, h } = castle.rect;
+  const x = startX ?? (w + 24);
+  const y = 78 + Math.random() * Math.max(120, h - 156);
+  const isBoss = castle.wave >= 2 && Math.random() < 0.14;
+  castle.orcs.push({
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    hp: isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    maxHp: isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    speed: isBoss ? 48 : 62 + Math.random() * 24 + Math.min(28, castle.wave * 4),
+    size: isBoss ? 1.45 : 1.0,
+    wobble: Math.random() * Math.PI * 2,
+    hitCd: 0,
+    isBoss,
+  });
+}
+
+export function setupCastleInput(canvas, state) {
+  function onDown(e) {
+    if (state.mode !== 'castle' || !state.castle) return;
+    audio.unlock();
+    const castle = state.castle;
+    if (castle.gameOver) return;
+
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+
+    // If clicking right on an orc, blast it with a hero lightning strike!
+    let hitOrc = false;
+    for (let i = castle.orcs.length - 1; i >= 0; i--) {
+      const o = castle.orcs[i];
+      if (Math.hypot(x - o.x, y - o.y) <= 34 * o.size) {
+        o.hp -= 28;
+        o.x += 22;
+        hitOrc = true;
+        spawnBurst(state.effects, o.x, o.y, '#fde047', 12);
+        audio.playShockwave();
+        if (o.hp <= 0) {
+          killOrc(castle, state.effects, i);
+        }
+        break;
+      }
+    }
+
+    // Otherwise spawn a brave new castle soldier right where you tapped! (capped for 60 FPS)
+    if (!hitOrc && x > 150 && castle.soldiers.length < 28) {
+      castle.soldiers.push({
+        id: 's' + Math.random(),
+        hero: false,
+        x,
+        y: Math.max(66, Math.min(castle.rect.h - 40, y)),
+        vx: 0,
+        vy: 0,
+        color: '#60a5fa',
+        slash: 0.4,
+        cd: 0,
+        hp: 40,
+      });
+      spawnBurst(state.effects, x, y, '#93c5fd', 10);
+      audio.playBounce(500, (x - castle.rect.w * 0.5) / (castle.rect.w * 0.5), 'top');
+    }
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+}
+
+function killOrc(castle, effects, index) {
+  const o = castle.orcs[index];
+  castle.orcs.splice(index, 1);
+  castle.kills += 1;
+  if (o.isBoss) {
+    spawnExplosion(effects, o.x, o.y, '#4ade80');
+    audio.playOut();
+  } else {
+    spawnBurst(effects, o.x, o.y, '#4ade80', 16);
+    audio.playCrack(1);
+  }
+  const newWave = 1 + Math.floor(castle.kills / 10);
+  if (newWave > castle.wave) {
+    castle.wave = newWave;
+    audio.playWinner();
+    castle.popTexts.push({
+      x: castle.rect.w * 0.5,
+      y: castle.rect.h * 0.35,
+      text: `WAVE ${castle.wave}!`,
+      color: '#fde047',
+      age: 0,
+      duration: 1.5,
+    });
+  }
+}
+
+export function updateCastle(castle, effects, dt) {
+  const { w, h } = castle.rect;
+  const gateX = 148;
+  const keys = castle.keys || new Set();
+
+  for (let i = castle.popTexts.length - 1; i >= 0; i--) {
+    castle.popTexts[i].age += dt;
+    castle.popTexts[i].y -= 32 * dt;
+    if (castle.popTexts[i].age >= castle.popTexts[i].duration) castle.popTexts.splice(i, 1);
+  }
+
+  if (castle.gameOver) return;
+
+  // Spawn marching orcs
+  castle.spawnTimer -= dt;
+  if (castle.spawnTimer <= 0 && castle.orcs.length < 36) {
+    spawnOrc(castle);
+    castle.spawnTimer = Math.max(0.55, 1.85 - castle.wave * 0.14);
+  }
+
+  // Castle tower archers fire glowing arrows automatically!
+  castle.archerTimer -= dt;
+  if (castle.archerTimer <= 0 && castle.orcs.length > 0) {
+    castle.archerTimer = Math.max(0.42, 0.9 - castle.wave * 0.05);
+    // Aim at closest orc
+    let target = castle.orcs[0];
+    for (const o of castle.orcs) {
+      if (o.x < target.x) target = o;
+    }
+    const startX = 128;
+    const startY = Math.random() < 0.5 ? h * 0.25 : h * 0.72;
+    const dx = target.x - startX;
+    const dy = target.y - startY;
+    const d = Math.hypot(dx, dy) || 1;
+    const spd = 620;
+    castle.arrows.push({
+      x: startX,
+      y: startY,
+      vx: (dx / d) * spd,
+      vy: (dy / d) * spd,
+      angle: Math.atan2(dy, dx),
+    });
+  }
+
+  // Update arrows
+  for (let i = castle.arrows.length - 1; i >= 0; i--) {
+    const a = castle.arrows[i];
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    if (a.x > w + 40 || a.y < -40 || a.y > h + 40) {
+      castle.arrows.splice(i, 1);
+      continue;
+    }
+    for (let j = castle.orcs.length - 1; j >= 0; j--) {
+      const o = castle.orcs[j];
+      if (Math.hypot(a.x - o.x, a.y - o.y) < 22 * o.size) {
+        o.hp -= 12;
+        spawnBurst(effects, a.x, a.y, '#fef08a', 6);
+        castle.arrows.splice(i, 1);
+        if (o.hp <= 0) killOrc(castle, effects, j);
+        break;
+      }
+    }
+  }
+
+  // Update defending soldiers & 2 controllable Hero Knights
+  for (let i = castle.soldiers.length - 1; i >= 0; i--) {
+    const s = castle.soldiers[i];
+    if (s.slash > 0) s.slash = Math.max(0, s.slash - dt * 3);
+    if (s.cd > 0) s.cd -= dt;
+
+    let tx = 0;
+    let ty = 0;
+    const moveSpd = s.hero ? 290 : 128;
+
+    if (s.ctrl === 'arrows') {
+      if (keys.has('arrowleft')) tx -= 1;
+      if (keys.has('arrowright')) tx += 1;
+      if (keys.has('arrowup')) ty -= 1;
+      if (keys.has('arrowdown')) ty += 1;
+    } else if (s.ctrl === 'wasd') {
+      if (keys.has('a')) tx -= 1;
+      if (keys.has('d')) tx += 1;
+      if (keys.has('w')) ty -= 1;
+      if (keys.has('s')) ty += 1;
+    } else if (castle.orcs.length > 0) {
+      // Autonomous knight charges closest orc!
+      let nearest = null;
+      let best = Infinity;
+      for (const o of castle.orcs) {
+        const d = Math.hypot(o.x - s.x, o.y - s.y);
+        if (d < best) {
+          best = d;
+          nearest = o;
+        }
+      }
+      if (nearest && best > 26) {
+        tx = nearest.x - s.x;
+        ty = nearest.y - s.y;
+      }
+    }
+
+    const len = Math.hypot(tx, ty);
+    if (len > 0.01) {
+      s.x += (tx / len) * moveSpd * dt;
+      s.y += (ty / len) * moveSpd * dt;
+    }
+    s.x = Math.max(gateX + 12, Math.min(w - 22, s.x));
+    s.y = Math.max(58, Math.min(h - 28, s.y));
+
+    // Sword slash any nearby orc!
+    if (s.cd <= 0) {
+      for (let j = castle.orcs.length - 1; j >= 0; j--) {
+        const o = castle.orcs[j];
+        if (Math.hypot(o.x - s.x, o.y - s.y) <= (s.hero ? 44 : 34) * o.size) {
+          s.cd = s.hero ? 0.25 : 0.5;
+          s.slash = 1;
+          o.hp -= s.hero ? 22 : 11;
+          o.x += 18;
+          spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, '#fde047', 6);
+          if (o.hp <= 0) killOrc(castle, effects, j);
+          break;
+        }
+      }
+    }
+  }
+
+  // Update marching green orcs!
+  for (let i = castle.orcs.length - 1; i >= 0; i--) {
+    const o = castle.orcs[i];
+    o.wobble += dt * 7;
+    if (o.hitCd > 0) o.hitCd -= dt;
+
+    if (o.x > gateX + 16) {
+      o.x -= o.speed * dt;
+      o.y += Math.sin(o.wobble) * 18 * dt;
+    } else if (o.hitCd <= 0) {
+      // Attack the castle wall!
+      o.hitCd = 0.85;
+      const dmg = o.isBoss ? 8 : 4;
+      castle.hp = Math.max(0, castle.hp - dmg);
+      effects.shake = Math.min(12, effects.shake + 5);
+      spawnBurst(effects, gateX, o.y, '#ef4444', 8);
+      audio.playCrack(1);
+      if (castle.hp <= 0) {
+        castle.gameOver = true;
+        spawnExplosion(effects, gateX, h * 0.5, '#ef4444');
+        audio.playOut();
+      }
+    }
+  }
+}
+
+export function renderCastle(ctx, width, height, box, castle, effects) {
+  const gateX = 148;
+
+  // 1. Rolling medieval meadow battlefield
+  const bg = ctx.createLinearGradient(0, 0, width, 0);
+  bg.addColorStop(0, '#1e3a2f');
+  bg.addColorStop(0.55, '#1f4d36');
+  bg.addColorStop(1, '#1a2d24');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Dirt road leading right up to the castle gate!
+  ctx.fillStyle = 'rgba(120, 88, 52, 0.42)';
+  ctx.fillRect(gateX - 10, height * 0.38, width, height * 0.24);
+
+  // Subtle grass stripes
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+  for (let x = 160; x < width; x += 96) {
+    ctx.fillRect(x, 0, 48, height);
+  }
+
+  // 2. Grand Stone Castle on the left!
+  drawCastleFortress(ctx, gateX, height, castle.hp / castle.maxHp);
+
+  // 3. Flying arrows
+  ctx.save();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const a of castle.arrows) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(a.angle);
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 4. Soldiers & Hero Knights
+  for (const s of castle.soldiers) {
+    drawKnight(ctx, s);
+  }
+
+  // 5. Marching Green Orcs
+  for (const o of castle.orcs) {
+    drawOrc(ctx, o);
+  }
+
+  // 6. Sparks & explosion particles
+  for (let i = 0; i < effects.particles.length; i++) {
+    const pt = effects.particles[i];
+    const alpha = Math.max(0, 1 - pt.age / pt.duration);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pt.color || '#fde047';
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius || 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 7. Clean Top HUD
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 20, 38, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(width * 0.5 - 200, 10, 400, 44, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.font = '800 17px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fde047';
+  ctx.fillText(`WAVE ${castle.wave}`, width * 0.5 - 125, 32);
+  ctx.fillStyle = castle.hp > 35 ? '#4ade80' : '#f87171';
+  ctx.fillText(`CASTLE ${castle.hp}`, width * 0.5, 32);
+  ctx.fillStyle = '#93c5fd';
+  ctx.fillText(`ORCS ${castle.kills}`, width * 0.5 + 125, 32);
+
+  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+  ctx.fillText('Tap to spawn knights or zap orcs!  Heroes: WASD & ARROWS', width * 0.5, 68);
+  ctx.restore();
+
+  // Pop texts
+  for (const pt of castle.popTexts) {
+    ctx.save();
+    ctx.font = '900 38px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = 6;
+    ctx.strokeText(pt.text, pt.x, pt.y);
+    ctx.fillStyle = pt.color;
+    ctx.fillText(pt.text, pt.x, pt.y);
+    ctx.restore();
+  }
+
+  if (castle.gameOver) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.72)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.font = '900 48px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f87171';
+    ctx.fillText('CASTLE FALLEN!', width * 0.5, height * 0.45);
+    ctx.font = '700 22px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(`Press R to defend again!  (${castle.kills} orcs defeated)`, width * 0.5, height * 0.54);
+    ctx.restore();
+  }
+}
+
+function drawCastleFortress(ctx, gateX, height, hpRatio) {
+  ctx.save();
+  // Main stone wall
+  const stone = ctx.createLinearGradient(0, 0, gateX, 0);
+  stone.addColorStop(0, '#334155');
+  stone.addColorStop(1, '#64748b');
+  ctx.fillStyle = stone;
+  ctx.fillRect(0, 0, gateX, height);
+
+  // Stone battlements along the right edge
+  ctx.fillStyle = '#94a3b8';
+  for (let y = 10; y < height - 20; y += 38) {
+    ctx.fillRect(gateX - 10, y, 16, 22);
+  }
+
+  // Arched wooden gate
+  ctx.fillStyle = '#78350f';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(gateX - 42, height * 0.41, 42, height * 0.18, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Top & Bottom Towers with blue flags
+  for (const ty of [height * 0.22, height * 0.72]) {
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gateX - 38, ty, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fluttering blue banner
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(gateX - 38, ty - 2);
+    ctx.lineTo(gateX - 38, ty - 22);
+    ctx.lineTo(gateX - 12, ty - 14);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Castle HP bar along the wall edge
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(14, 16, 12, height - 32);
+  ctx.fillStyle = hpRatio > 0.35 ? '#4ade80' : '#ef4444';
+  const fillH = Math.max(0, (height - 32) * hpRatio);
+  ctx.fillRect(14, 16 + (height - 32 - fillH), 12, fillH);
+
+  ctx.restore();
+}
+
+function drawKnight(ctx, s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  const scale = s.hero ? 1.25 : 0.95;
+  ctx.scale(scale, scale);
+
+  if (s.hero) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Sword slash arc!
+  if (s.slash > 0.1) {
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(6, 0, 22, -0.9, 0.9);
+    ctx.stroke();
+  }
+
+  // Shield & sword
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(10, -14, 4, 16);
+  ctx.fillStyle = s.color;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-10, -8, 20, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Helmet with visor
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(0, -10, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(1, -12, 7, 3.5);
+
+  ctx.restore();
+}
+
+function drawOrc(ctx, o) {
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.scale(o.size, o.size);
+
+  // Muscular green body
+  ctx.fillStyle = o.isBoss ? '#15803d' : '#22c55e';
+  ctx.strokeStyle = '#052e16';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-13, -10, 26, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Orc head + angry eyes + tusks
+  ctx.fillStyle = o.isBoss ? '#166534' : '#4ade80';
+  ctx.beginPath();
+  ctx.arc(0, -12, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Angry red eyes
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(-4, -13, 2.2, 0, Math.PI * 2);
+  ctx.arc(2, -13, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Little tusks
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(-6, -6);
+  ctx.lineTo(-4, -9);
+  ctx.lineTo(-2, -6);
+  ctx.fill();
+
+  // Battle axe
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-12, 2);
+  ctx.lineTo(-20, -12);
+  ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(-20, -12, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mini HP bar
+  const ratio = Math.max(0, o.hp / o.maxHp);
+  if (ratio < 1) {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(-12, -28, 24, 4);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-12, -28, 24 * ratio, 4);
+  }
+
+  ctx.restore();
+}
