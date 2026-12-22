@@ -24,6 +24,7 @@ export const LEGO_PALETTE = [
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
   { id: 'trap', name: 'Trap', color: '#64748b', top: '#fde047', dark: '#1e293b', trap: true },
+  { id: 'jail', name: 'Jail', color: '#475569', top: '#94a3b8', dark: '#0f172a', jail: true },
   { id: 'erase', name: 'Break', color: '#1e293b', top: '#f87171', dark: '#0f172a', erase: true },
 ];
 
@@ -50,6 +51,7 @@ export function resetLego(s) {
   s.units = [];
   s.projectiles = [];
   s.traps = [];
+  s.jails = [];
   s.waveTimer = 0.2;
   const cols = Math.ceil(window.innerWidth / TILE);
   const rows = Math.ceil(window.innerHeight / TILE);
@@ -157,8 +159,8 @@ export function resizeLego(s) {
 }
 
 function getHotbarRect(width, height) {
-  const slotW = 60;
-  const gap = 6;
+  const slotW = 56;
+  const gap = 5;
   const totalW = LEGO_PALETTE.length * slotW + (LEGO_PALETTE.length - 1) * gap + 18;
   return {
     x: width * 0.5 - totalW * 0.5,
@@ -181,6 +183,28 @@ export function setupLegoInput(canvas, state) {
     const col = Math.floor(pt.x / TILE);
     const row = Math.floor(pt.y / TILE);
     const key = `${col},${row}`;
+
+    if (tool.jail && !forceErase) {
+      if (!s.jails) s.jails = [];
+      if (s.jails.length >= 16) s.jails.shift();
+      const jw = 78;
+      const jh = 74;
+      const jx = pt.x - jw * 0.5;
+      const jy = pt.y - jh * 0.55;
+      s.jails.push({ x: jx, y: jy, w: jw, h: jh });
+      let caught = 0;
+      for (const u of s.units) {
+        if (u.isKing && !u.isOrcKing) continue;
+        if (u.x >= jx - 10 && u.x <= jx + jw + 10 && u.y >= jy - 10 && u.y <= jy + jh + 10) {
+          u.trapped = true;
+          u.x = Math.max(jx + 14, Math.min(jx + jw - 14, u.x));
+          caught++;
+        }
+      }
+      spawnBurst(state.effects, pt.x, pt.y, '#cbd5e1', 12);
+      audio.playBounce(caught > 0 ? 150 : 280, 0, 'wall');
+      return;
+    }
 
     if (tool.trap && !forceErase) {
       if (!s.traps) s.traps = [];
@@ -237,7 +261,7 @@ export function setupLegoInput(canvas, state) {
     }
 
     e.preventDefault();
-    s.drawing = !LEGO_PALETTE[s.selected].spawn;
+    s.drawing = !LEGO_PALETTE[s.selected].spawn && !LEGO_PALETTE[s.selected].jail && !LEGO_PALETTE[s.selected].trap;
     s.erasing = e.button === 2;
     applyAt(s, pt, s.erasing);
   }
@@ -518,6 +542,38 @@ export function renderLego(ctx, width, height, box, s, effects) {
     drawLegoUnit(ctx, u);
   }
 
+  // Placed iron jail cells!
+  if (s.jails) {
+    for (const j of s.jails) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.fillRect(j.x, j.y, j.w, j.h);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(j.x, j.y, j.w, j.h);
+      // Heavy top & bottom beams
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(j.x - 2, j.y - 4, j.w + 4, 8);
+      ctx.fillRect(j.x - 2, j.y + j.h - 4, j.w + 4, 8);
+      // Vertical iron bars
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      for (let bx = j.x + 12; bx < j.x + j.w - 6; bx += 13) {
+        ctx.beginPath();
+        ctx.moveTo(bx, j.y);
+        ctx.lineTo(bx, j.y + j.h);
+        ctx.stroke();
+      }
+      // Gold padlock icon
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(j.x + j.w * 0.5 - 6, j.y + j.h * 0.5 - 5, 12, 10);
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(j.x + j.w * 0.5 - 6, j.y + j.h * 0.5 - 5, 12, 10);
+      ctx.restore();
+    }
+  }
+
   // Dropping iron booby-trap cages!
   if (s.traps) {
     const gy = s.groundRow * TILE;
@@ -625,6 +681,11 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('👑', sx + hb.slotW * 0.5, sy + 15);
+    } else if (def.jail) {
+      ctx.font = '800 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔒', sx + hb.slotW * 0.5, sy + 15);
     } else if (def.trap) {
       ctx.font = '800 17px sans-serif';
       ctx.textAlign = 'center';
