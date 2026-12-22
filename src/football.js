@@ -23,18 +23,17 @@ export function createFootballState(box) {
 }
 
 export function computeField(box) {
-  const padX = 6;
-  const padY = 6;
+  // Full-screen edge-to-edge giant stadium!
   const rect = {
-    x: box.left + padX,
-    y: box.top + padY,
-    w: box.width - padX * 2,
-    h: box.height - padY * 2,
+    x: 0,
+    y: 0,
+    w: window.innerWidth,
+    h: window.innerHeight,
   };
-  rect.cx = rect.x + rect.w * 0.5;
-  rect.cy = rect.y + rect.h * 0.5;
+  rect.cx = rect.w * 0.5;
+  rect.cy = rect.h * 0.5;
 
-  const ezW = rect.w * 0.085; // Left & Right end zones
+  const ezW = rect.w * 0.08;
   const playX = rect.x + ezW;
   const playW = rect.w - ezW * 2;
   return { rect, ezW, playX, playW };
@@ -487,6 +486,7 @@ export function renderFootball(ctx, width, height, box, fb, effects) {
 function drawFootballPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
+  ctx.scale(0.78, 0.78);
 
   // Bright unmistakable glowing ring + label on the two human captains!
   if (p.isHuman) {
