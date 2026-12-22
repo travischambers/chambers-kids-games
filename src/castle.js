@@ -245,19 +245,25 @@ export function updateCastle(castle, effects, dt) {
     castle.spawnTimer = Math.max(2.2, 3.6 - castle.wave * 0.15);
   }
 
-  // Send fast cavalry & knight reinforcements pouring out every second!
+  // Send fast cavalry & golden knight reinforcements lining up neatly in front!
   castle.reinforceTimer = (castle.reinforceTimer ?? 0.3) - dt;
   if (castle.reinforceTimer <= 0 && castle.soldiers.length < 100) {
     castle.reinforceTimer = 0.35;
+    const slot = castle.soldiers.length;
+    const col = slot % 4;
+    const row = Math.floor(slot / 4) % 14;
+    const targetX = 185 + col * 32;
+    const targetY = 72 + (row / 13) * Math.max(180, h - 144);
     castle.soldiers.push({
       id: 'r' + Math.random(),
       hero: false,
-      mounted: Math.random() < 0.45,
-      x: gateX + 18,
-      y: h * (0.28 + Math.random() * 0.44),
+      mounted: col === 3 || row % 3 === 0,
+      x: targetX,
+      y: targetY,
+      homeX: targetX,
       vx: 0,
       vy: 0,
-      color: '#60a5fa',
+      color: '#fbbf24',
       slash: 0,
       cd: 0,
       hp: 40,
@@ -715,19 +721,23 @@ function drawKnight(ctx, s) {
   ctx.fillRect(-6, -2, 12.5, 3.5);
   ctx.restore();
 
-  // Knight torso
-  ctx.fillStyle = s.color;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
+  // Shining golden royal armor torso!
+  const armorGrad = ctx.createLinearGradient(-10, -8, 10, 10);
+  armorGrad.addColorStop(0, '#fef08a');
+  armorGrad.addColorStop(0.5, s.hero ? s.color : '#f59e0b');
+  armorGrad.addColorStop(1, '#b45309');
+  ctx.fillStyle = armorGrad;
+  ctx.strokeStyle = '#fef9c3';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(-10, -8, 20, 18, 6);
   ctx.fill();
   ctx.stroke();
 
-  // Bold crest shield on left arm!
+  // Bold golden crest shield on left arm!
   ctx.fillStyle = '#1e3a8a';
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(-17, -6);
   ctx.lineTo(-5, -6);
@@ -738,11 +748,14 @@ function drawKnight(ctx, s) {
   ctx.fill();
   ctx.stroke();
 
-  // Helmet with visor
-  ctx.fillStyle = '#e2e8f0';
+  // Gleaming golden helmet with dark visor!
+  ctx.fillStyle = '#fde047';
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(0, -10, 9, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(1, -12, 7, 3.5);
 
