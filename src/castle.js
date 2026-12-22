@@ -2,12 +2,11 @@ import { audio } from './audio.js';
 import { spawnBurst, spawnExplosion } from './effects.js';
 
 /**
- * Castle Defense: Archer Tower Siege!
- * - ALL defenders are hooded archers positioned inside the stone castle towers.
- * - Everyone (archers, demons, trolls, orcs) has a visible HP bar and can fall in battle!
- * - Hero Archer 1 (Arrow Keys) & Hero Archer 2 (WASD) slide along the wall & fire rapid golden volleys.
- * - Tap inside the castle to recruit a fresh archer, or tap any enemy to zap it with lightning!
- * - Massive siege waves of Arrow Demons, Black Orcs, Purple Trolls, and the Colossal Demon Troll Boss!
+ * Castle Defense: Ground Battle + Towers + Friendly Giant Monster!
+ * - 6 hooded archers on the castle towers firing golden arrows.
+ * - Golden knights & cavalry fighting directly on the battlefield (Hero 1 Arrows, Hero 2 WASD — immortal!).
+ * - Giant friendly Cyan Monster battling on YOUR side against the Demon Troll & Big Pink Monster!
+ * - Everyone has visible health bars and shouts comic battle cries!
  */
 export function createCastleState() {
   const castle = {
@@ -17,12 +16,14 @@ export function createCastleState() {
     wave: 1,
     kills: 0,
     archers: [],
+    soldiers: [],
     orcs: [],
     arrows: [],
     enemyArrows: [],
     popTexts: [],
     keys: new Set(),
-    spawnTimer: 0.4,
+    spawnTimer: 1.6,
+    reinforceTimer: 1.5,
     gameOver: false,
   };
   resetCastle(castle);
@@ -41,56 +42,59 @@ export function resetCastle(castle) {
   castle.arrows = [];
   castle.enemyArrows = [];
   castle.popTexts = [];
-  castle.spawnTimer = 1.4;
+  castle.spawnTimer = 1.6;
+  castle.reinforceTimer = 1.5;
   castle.gameOver = false;
 
-  // ALL defenders are archers standing inside the castle towers!
-  castle.archers = [
-    // Two Player-Controlled Hero Archers (slide up & down the wall and rapid-fire!)
-    { hero: true, ctrl: 'arrows', x: 122, y: h * 0.36, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#38bdf8' },
-    { hero: true, ctrl: 'wasd', x: 122, y: h * 0.64, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#fbbf24' },
+  // Fewer archers on the castle wall (6 clean defenders!)
+  castle.archers = [];
+  for (let i = 0; i < 6; i++) {
+    castle.archers.push({
+      x: 112,
+      y: 72 + (i / 5) * Math.max(180, h - 144),
+      hp: 50,
+      maxHp: 50,
+      timer: 0.2 + i * 0.14,
+      pull: 0,
+      sayText: '',
+      sayTimer: 0,
+    });
+  }
+
+  // Ground army: 2 immortal Hero Knights + Friendly Giant Monster + 18 Golden Knights & Horses!
+  castle.soldiers = [
+    { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 300, y: h * 0.40, hp: 100, maxHp: 100, color: '#38bdf8', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
+    { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 300, y: h * 0.60, hp: 100, maxHp: 100, color: '#fbbf24', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
+    { id: 'allyMonster', hero: true, monster: true, x: 360, y: h * 0.50, hp: 1500, maxHp: 1500, color: '#06b6d4', slash: 0, cd: 0, sayText: 'ROAR! TEAM!', sayTimer: 2.0 },
   ];
 
-  // Plus 24 AI tower archers lined up cleanly in two staggered rows!
-  const count = 24;
-  for (let i = 0; i < count; i++) {
-    castle.archers.push({
+  for (let i = 0; i < 18; i++) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    castle.soldiers.push({
+      id: 'k' + i,
       hero: false,
-      x: i % 2 === 0 ? 70 : 112,
-      y: 54 + (i / (count - 1)) * Math.max(180, h - 108),
-      hp: 45,
-      maxHp: 45,
-      timer: 0.1 + i * 0.05,
-      pull: 0,
-      color: '#059669',
+      mounted: i % 3 === 0,
+      x: 205 + col * 42,
+      y: 76 + (row / 8) * Math.max(180, h - 152),
+      hp: 65,
+      maxHp: 65,
+      color: '#f59e0b',
+      slash: 0,
+      cd: 0,
+      sayText: '',
+      sayTimer: 0,
     });
   }
 
-  // Pack 6 archers right inside the TOP TOWER circle!
-  const topTowerY = h * 0.22;
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI * 2 * i) / 6;
-    castle.archers.push({
-      hero: false,
-      x: 110 + Math.cos(a) * 20,
-      y: topTowerY + Math.sin(a) * 20,
-      hp: 45,
-      maxHp: 45,
-      timer: 0.15 + i * 0.08,
-      pull: 0,
-      color: '#10b981',
-    });
+  // Opening siege: Orcs, Black Orcs, Trolls, Arrow Demons, Demon Troll Boss & Big Pink Monster!
+  for (let i = 0; i < 7; i++) {
+    spawnEnemy(castle, w - 20 - i * 36, i % 3 === 0 ? 'black' : 'orc');
   }
-
-  // Opening siege wave: demons, arrow demons, black orcs, trolls & the colossal Demon Troll!
-  for (let i = 0; i < 8; i++) {
-    spawnEnemy(castle, w - 20 - i * 32, i % 3 === 0 ? 'black' : 'orc');
-  }
-  spawnEnemy(castle, w - 45, 'arrowdemon');
-  spawnEnemy(castle, w - 95, 'arrowdemon');
-  spawnEnemy(castle, w - 135, 'troll');
-  spawnEnemy(castle, w - 20, 'demon');
+  spawnEnemy(castle, w - 50, 'arrowdemon');
+  spawnEnemy(castle, w - 115, 'troll');
   spawnEnemy(castle, w - 85, 'pinkmonster');
+  spawnEnemy(castle, w - 20, 'demon');
 }
 
 export function resizeCastle(castle) {
@@ -102,24 +106,26 @@ function spawnEnemy(castle, startX = null, forceType = null) {
   const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.08 ? 'pinkmonster' : roll < 0.14 ? 'demon' : roll < 0.34 ? 'arrowdemon' : roll < 0.60 ? 'troll' : roll < 0.82 ? 'black' : 'orc');
+  const kind = forceType || (roll < 0.08 ? 'pinkmonster' : roll < 0.14 ? 'demon' : roll < 0.30 ? 'arrowdemon' : roll < 0.56 ? 'troll' : roll < 0.80 ? 'black' : 'orc');
   const isPink = kind === 'pinkmonster';
   const isDemon = kind === 'demon';
   const isArrowDemon = kind === 'arrowdemon';
   const isTroll = kind === 'troll';
   const isBlack = kind === 'black';
-  const hp = isPink ? 950 : isDemon ? 1600 : isArrowDemon ? 40 : isTroll ? 120 : isBlack ? 42 : 24;
+  const hp = isPink ? 950 : isDemon ? 1600 : isArrowDemon ? 42 : isTroll ? 125 : isBlack ? 42 : 24;
 
   castle.orcs.push({
     x,
-    y: isDemon ? h * 0.5 : isPink ? h * 0.32 : y,
+    y: isDemon ? h * 0.5 : isPink ? h * 0.3 : y,
     hp,
     maxHp: hp,
-    speed: isPink ? 36 : isDemon ? 24 : isArrowDemon ? 56 : isTroll ? 42 : isBlack ? 80 : 66 + Math.random() * 20,
+    speed: isPink ? 38 : isDemon ? 24 : isArrowDemon ? 56 : isTroll ? 42 : isBlack ? 80 : 66 + Math.random() * 20,
     size: isPink ? 3.2 : isDemon ? 3.5 : isArrowDemon ? 1.2 : isTroll ? 2.1 : isBlack ? 1.22 : 1.0,
     wobble: Math.random() * Math.PI * 2,
     hitCd: 0,
     shootCd: 1.0 + Math.random() * 1.1,
+    sayText: '',
+    sayTimer: 0,
     isPink,
     isDemon,
     isArrowDemon,
@@ -139,50 +145,72 @@ export function setupCastleInput(canvas, state) {
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
 
-    // Tap inside the castle wall to recruit a fresh archer!
-    if (x < 155 && castle.archers.length < 24) {
-      castle.archers.push({
-        hero: false,
-        x: Math.max(48, Math.min(124, x)),
-        y: Math.max(60, Math.min(castle.rect.h - 40, y)),
-        hp: 45,
-        maxHp: 45,
-        timer: 0.25,
-        pull: 0.8,
-        color: '#059669',
-      });
-      spawnBurst(state.effects, x, y, '#4ade80', 10);
-      audio.playBounce(500, -0.7, 'top');
-      return;
-    }
-
-    // Tap any demon/orc/troll on the battlefield to zap it with lightning!
+    // Tap an enemy to lightning-zap it!
     for (let i = castle.orcs.length - 1; i >= 0; i--) {
       const o = castle.orcs[i];
       if (Math.hypot(x - o.x, y - o.y) <= 34 * Math.min(2.2, o.size)) {
-        o.hp -= 35;
+        o.hp -= 40;
         spawnBurst(state.effects, o.x, o.y, '#fde047', 12);
         audio.playShockwave();
         if (o.hp <= 0) killEnemy(castle, state.effects, i);
-        break;
+        return;
       }
+    }
+
+    // Tap the ground to spawn a golden knight right there!
+    if (x > 155 && castle.soldiers.length < 55) {
+      castle.soldiers.push({
+        id: 's' + Math.random(),
+        hero: false,
+        mounted: Math.random() < 0.4,
+        x,
+        y: Math.max(66, Math.min(castle.rect.h - 36, y)),
+        hp: 65,
+        maxHp: 65,
+        color: '#f59e0b',
+        slash: 0.5,
+        cd: 0,
+        sayText: 'CHARGE!',
+        sayTimer: 1.2,
+      });
+      spawnBurst(state.effects, x, y, '#fde047', 10);
+      audio.playBounce(500, (x - castle.rect.w * 0.5) / (castle.rect.w * 0.5), 'top');
     }
   }
 
   canvas.addEventListener('pointerdown', onDown);
 }
 
-function killEnemy(castle, effects, index) {
+function killEnemy(castle, effects, index, killer = null) {
   const o = castle.orcs[index];
   castle.orcs.splice(index, 1);
   castle.kills += 1;
-  if (o.isDemon || o.isTroll) {
-    spawnExplosion(effects, o.x, o.y, o.isDemon ? '#f97316' : '#a855f7');
+  if (o.isDemon || o.isPink || o.isTroll) {
+    spawnExplosion(effects, o.x, o.y, o.isPink ? '#ff4fa3' : o.isDemon ? '#f97316' : '#a855f7');
     audio.playOut();
   } else {
-    spawnBurst(effects, o.x, o.y, o.isArrowDemon ? '#ef4444' : '#4ade80', 14);
+    spawnBurst(effects, o.x, o.y, '#4ade80', 14);
     audio.playCrack(1);
   }
+
+  // Knights multiply on kills!
+  if (killer && !killer.monster && castle.soldiers.length < 55) {
+    castle.soldiers.push({
+      id: 'm' + Math.random(),
+      hero: false,
+      mounted: Math.random() < 0.35,
+      x: killer.x + (Math.random() - 0.5) * 24,
+      y: Math.max(66, Math.min(castle.rect.h - 36, killer.y + (Math.random() - 0.5) * 24)),
+      hp: 65,
+      maxHp: 65,
+      color: '#f59e0b',
+      slash: 0.4,
+      cd: 0.15,
+      sayText: '',
+      sayTimer: 0,
+    });
+  }
+
   const newWave = 1 + Math.floor(castle.kills / 12);
   if (newWave > castle.wave) {
     castle.wave = newWave;
@@ -202,6 +230,8 @@ export function updateCastle(castle, effects, dt) {
   const { w, h } = castle.rect;
   const gateX = 148;
   const keys = castle.keys || new Set();
+  const goodLines = ['CHARGE!', 'TAKE THAT!', 'FOR THE CASTLE!', 'HAHA!'];
+  const badLines = ['GRAAAH!', 'SMASH!', 'RAWR!', 'ATTACK!'];
 
   for (let i = castle.popTexts.length - 1; i >= 0; i--) {
     castle.popTexts[i].age += dt;
@@ -211,84 +241,71 @@ export function updateCastle(castle, effects, dt) {
 
   if (castle.gameOver) return;
 
-  // Massive waves of 10 enemies marching toward the archer castle!
+  // Keep both player-controlled heroes alive & controllable forever!
+  if (!castle.soldiers.some((s) => s.ctrl === 'arrows')) {
+    castle.soldiers.unshift({ id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 300, y: h * 0.40, hp: 100, maxHp: 100, color: '#38bdf8', slash: 0, cd: 0, sayText: '', sayTimer: 0 });
+  }
+  if (!castle.soldiers.some((s) => s.ctrl === 'wasd')) {
+    castle.soldiers.unshift({ id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 300, y: h * 0.60, hp: 100, maxHp: 100, color: '#fbbf24', slash: 0, cd: 0, sayText: '', sayTimer: 0 });
+  }
+
+  // Spawn waves of enemies
   castle.spawnTimer -= dt;
-  if (castle.spawnTimer <= 0 && castle.orcs.length < 70) {
-    const batch = Math.min(10, 70 - castle.orcs.length);
+  if (castle.spawnTimer <= 0 && castle.orcs.length < 55) {
+    const batch = Math.min(8, 55 - castle.orcs.length);
     for (let k = 0; k < batch; k++) {
       spawnEnemy(castle, w + 18 + k * 28);
     }
-    castle.spawnTimer = Math.max(2.0, 3.3 - castle.wave * 0.14);
+    castle.spawnTimer = Math.max(2.4, 3.6 - castle.wave * 0.14);
   }
 
-  const archerLines = ['FIRE!', 'HOLD THE WALL!', 'TAKE THAT!', 'FOR THE CASTLE!', 'NICE SHOT!'];
-  const enemyLines = ['GRAAAH!', 'SMASH!', 'RAWR!', 'ATTACK!', 'CHAAARGE!'];
-
-    // Auto-respawn either player-controlled Hero Archer if somehow missing!
-  if (!castle.archers.some((a) => a.ctrl === 'arrows')) {
-    castle.archers.unshift({ hero: true, ctrl: 'arrows', x: 122, y: h * 0.36, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#38bdf8' });
+  // Reinforce ground knights steadily from the castle gate!
+  castle.reinforceTimer -= dt;
+  if (castle.reinforceTimer <= 0 && castle.soldiers.length < 55) {
+    castle.reinforceTimer = 1.6;
+    castle.soldiers.push({
+      id: 'r' + Math.random(),
+      hero: false,
+      mounted: Math.random() < 0.4,
+      x: gateX + 20,
+      y: h * (0.32 + Math.random() * 0.36),
+      hp: 65,
+      maxHp: 65,
+      color: '#f59e0b',
+      slash: 0,
+      cd: 0,
+      sayText: '',
+      sayTimer: 0,
+    });
   }
-  if (!castle.archers.some((a) => a.ctrl === 'wasd')) {
-    castle.archers.unshift({ hero: true, ctrl: 'wasd', x: 122, y: h * 0.64, hp: 100, maxHp: 100, timer: 0.1, pull: 0, color: '#fbbf24' });
-  }
 
-  // Update ALL castle tower archers (ONLY attack from inside the castle!)
+  // Update the 6 wall archers
   for (let i = castle.archers.length - 1; i >= 0; i--) {
     const ar = castle.archers[i];
     if (ar.pull > 0) ar.pull = Math.max(0, ar.pull - dt * 3);
     if (ar.sayTimer > 0) ar.sayTimer = Math.max(0, ar.sayTimer - dt);
-
-    // Move hero archers smoothly up & down inside the tower wall!
-    const moveSpd = 320;
-    if (ar.ctrl === 'arrows') {
-      if (keys.has('arrowup')) ar.y -= moveSpd * dt;
-      if (keys.has('arrowdown')) ar.y += moveSpd * dt;
-      if (keys.has('arrowleft')) ar.x -= moveSpd * 0.6 * dt;
-      if (keys.has('arrowright')) ar.x += moveSpd * 0.6 * dt;
-    } else if (ar.ctrl === 'wasd') {
-      if (keys.has('w')) ar.y -= moveSpd * dt;
-      if (keys.has('s')) ar.y += moveSpd * dt;
-      if (keys.has('a')) ar.x -= moveSpd * 0.6 * dt;
-      if (keys.has('d')) ar.x += moveSpd * 0.6 * dt;
-    }
-    ar.x = Math.max(46, Math.min(gateX - 22, ar.x));
-    ar.y = Math.max(58, Math.min(h - 32, ar.y));
-
-    // Shoot glowing golden arrows from the tower at approaching enemies!
     ar.timer -= dt;
     if (ar.timer <= 0 && castle.orcs.length > 0) {
-      ar.timer = ar.hero ? 0.24 : (0.68 + Math.random() * 0.35);
+      ar.timer = 0.8 + Math.random() * 0.4;
       ar.pull = 1;
-      if (Math.random() < (ar.hero ? 0.14 : 0.08)) {
-        ar.sayText = archerLines[Math.floor(Math.random() * archerLines.length)];
-        ar.sayTimer = 1.4;
-      }
       let target = castle.orcs[0];
-      let bestScore = Infinity;
       for (const o of castle.orcs) {
-        const score = Math.abs(o.y - ar.y) * 0.5 + o.x * 0.5;
-        if (score < bestScore) {
-          bestScore = score;
-          target = o;
-        }
+        if (o.x < target.x) target = o;
       }
       const dx = target.x - ar.x;
       const dy = target.y - ar.y;
       const d = Math.hypot(dx, dy) || 1;
-      const spd = ar.hero ? 760 : 650;
       castle.arrows.push({
         x: ar.x + 12,
         y: ar.y,
-        vx: (dx / d) * spd,
-        vy: (dy / d) * spd,
+        vx: (dx / d) * 650,
+        vy: (dy / d) * 650,
         angle: Math.atan2(dy, dx),
-        damage: ar.hero ? 34 : 18,
-        hero: ar.hero,
       });
     }
   }
 
-  // Update friendly archer arrows
+  // Update friendly arrows
   for (let i = castle.arrows.length - 1; i >= 0; i--) {
     const a = castle.arrows[i];
     a.x += a.vx * dt;
@@ -300,8 +317,8 @@ export function updateCastle(castle, effects, dt) {
     for (let j = castle.orcs.length - 1; j >= 0; j--) {
       const o = castle.orcs[j];
       if (Math.hypot(a.x - o.x, a.y - o.y) < 22 * Math.min(2.2, o.size)) {
-        o.hp -= a.damage;
-        spawnBurst(effects, a.x, a.y, a.hero ? '#fde047' : '#fef9c3', 5);
+        o.hp -= 20;
+        spawnBurst(effects, a.x, a.y, '#fef08a', 5);
         castle.arrows.splice(i, 1);
         if (o.hp <= 0) killEnemy(castle, effects, j);
         break;
@@ -309,64 +326,108 @@ export function updateCastle(castle, effects, dt) {
     }
   }
 
-  // Update invading enemies (Demons, Arrow Demons, Black Orcs, Trolls!)
+  // Update ground soldiers, Heroes (Arrows/WASD), & our Friendly Giant Monster!
+  for (let i = castle.soldiers.length - 1; i >= 0; i--) {
+    const s = castle.soldiers[i];
+    if (s.slash > 0) s.slash = Math.max(0, s.slash - dt * 3);
+    if (s.cd > 0) s.cd -= dt;
+    if (s.sayTimer > 0) s.sayTimer = Math.max(0, s.sayTimer - dt);
+
+    let tx = 0;
+    let ty = 0;
+    const moveSpd = s.ctrl ? 300 : s.monster ? 95 : 140;
+
+    if (s.ctrl === 'arrows') {
+      if (keys.has('arrowleft')) tx -= 1;
+      if (keys.has('arrowright')) tx += 1;
+      if (keys.has('arrowup')) ty -= 1;
+      if (keys.has('arrowdown')) ty += 1;
+    } else if (s.ctrl === 'wasd') {
+      if (keys.has('a')) tx -= 1;
+      if (keys.has('d')) tx += 1;
+      if (keys.has('w')) ty -= 1;
+      if (keys.has('s')) ty += 1;
+    } else if (castle.orcs.length > 0) {
+      let nearest = castle.orcs[0];
+      let best = Infinity;
+      for (const o of castle.orcs) {
+        const d = Math.hypot(o.x - s.x, o.y - s.y);
+        if (d < best) {
+          best = d;
+          nearest = o;
+        }
+      }
+      if (best > (s.monster ? 48 : 26)) {
+        tx = nearest.x - s.x;
+        ty = nearest.y - s.y;
+      }
+    }
+
+    const len = Math.hypot(tx, ty);
+    if (len > 0.01) {
+      s.x += (tx / len) * moveSpd * dt;
+      s.y += (ty / len) * moveSpd * dt;
+    }
+    s.x = Math.max(gateX + 12, Math.min(w - 22, s.x));
+    s.y = Math.max(58, Math.min(h - 30, s.y));
+
+    if (s.cd <= 0) {
+      for (let j = castle.orcs.length - 1; j >= 0; j--) {
+        const o = castle.orcs[j];
+        const reach = s.monster ? 92 : s.ctrl ? 58 : 34;
+        if (Math.hypot(o.x - s.x, o.y - s.y) <= reach * Math.min(2.2, o.size)) {
+          s.cd = s.monster ? 0.35 : s.ctrl ? 0.18 : 0.48;
+          s.slash = 1;
+          const dmg = o.isDemon || o.isPink ? (s.monster ? 140 : s.ctrl ? 95 : 18) : (s.ctrl || s.monster ? 9999 : 18);
+          o.hp -= dmg;
+          o.x += o.isDemon || o.isPink ? 5 : 18;
+          if (!s.sayTimer && Math.random() < 0.14) {
+            s.sayText = s.monster ? 'SMASH!' : goodLines[Math.floor(Math.random() * goodLines.length)];
+            s.sayTimer = 1.2;
+          }
+          spawnBurst(effects, (s.x + o.x) * 0.5, (s.y + o.y) * 0.5, s.monster ? '#22d3ee' : '#fde047', s.monster ? 12 : 6);
+          if (o.hp <= 0) killEnemy(castle, effects, j, s);
+          break;
+        }
+      }
+    }
+  }
+
+  // Update invading enemies
   for (let i = castle.orcs.length - 1; i >= 0; i--) {
     const o = castle.orcs[i];
     o.wobble += dt * 7;
     if (o.hitCd > 0) o.hitCd -= dt;
     if (o.sayTimer > 0) o.sayTimer = Math.max(0, o.sayTimer - dt);
-    if (!o.sayTimer && Math.random() < (o.isDemon ? 0.012 : 0.004)) {
-      o.sayText = enemyLines[Math.floor(Math.random() * enemyLines.length)];
-      o.sayTimer = 1.5;
+    if (!o.sayTimer && Math.random() < (o.isDemon || o.isPink ? 0.01 : 0.004)) {
+      o.sayText = badLines[Math.floor(Math.random() * badLines.length)];
+      o.sayTimer = 1.4;
     }
 
-    const stopX = o.isArrowDemon ? Math.min(w - 110, 520) : gateX + 14;
+    const stopX = o.isArrowDemon ? Math.min(w - 110, 560) : gateX + 16;
     if (o.x > stopX) {
       o.x -= o.speed * dt;
       o.y += Math.sin(o.wobble) * 16 * dt;
     } else if (!o.isArrowDemon && o.hitCd <= 0) {
-      // Attack the castle wall AND nearby archers!
       o.hitCd = 0.9;
-      const dmg = o.isDemon ? 10 : o.isTroll ? 6 : 3;
+      const dmg = o.isDemon || o.isPink ? 9 : 4;
       castle.hp = Math.max(0, castle.hp - dmg);
       effects.shake = Math.min(12, effects.shake + 4);
       spawnBurst(effects, gateX, o.y, '#ef4444', 6);
       audio.playCrack(1);
-
-      // Damage closest archer too so everyone's health bar matters!
-      if (castle.archers.length > 0) {
-        let nearIdx = 0;
-        let nearD = Infinity;
-        for (let k = 0; k < castle.archers.length; k++) {
-          const d = Math.hypot(castle.archers[k].x - o.x, castle.archers[k].y - o.y);
-          if (d < nearD) {
-            nearD = d;
-            nearIdx = k;
-          }
-        }
-        const ar = castle.archers[nearIdx];
-        if (!ar.hero) {
-          ar.hp -= dmg * 2.5;
-          if (ar.hp <= 0) {
-            spawnBurst(effects, ar.x, ar.y, '#f87171', 12);
-            castle.archers.splice(nearIdx, 1);
-          }
-        }
-      }
-
-      if (castle.hp <= 0 || castle.archers.length === 0) {
+      if (castle.hp <= 0) {
         castle.gameOver = true;
         spawnExplosion(effects, gateX, h * 0.5, '#ef4444');
         audio.playOut();
       }
     }
 
-    // Arrow Demons shoot fiery red arrows right at the castle archers!
-    if (o.isArrowDemon && castle.archers.length > 0) {
+    // Arrow Demons shoot red arrows at your ground soldiers!
+    if (o.isArrowDemon && castle.soldiers.length > 0) {
       o.shootCd = (o.shootCd ?? 1.5) - dt;
       if (o.shootCd <= 0) {
-        o.shootCd = 1.6 + Math.random() * 0.8;
-        const target = castle.archers[Math.floor(Math.random() * castle.archers.length)];
+        o.shootCd = 1.7 + Math.random() * 0.8;
+        const target = castle.soldiers[Math.floor(Math.random() * castle.soldiers.length)];
         const dx = target.x - o.x;
         const dy = target.y - o.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -381,7 +442,7 @@ export function updateCastle(castle, effects, dt) {
     }
   }
 
-  // Update incoming crimson demon fire-arrows!
+  // Incoming demon arrows damage non-hero ground knights
   for (let i = castle.enemyArrows.length - 1; i >= 0; i--) {
     const a = castle.enemyArrows[i];
     a.x += a.vx * dt;
@@ -390,17 +451,14 @@ export function updateCastle(castle, effects, dt) {
       castle.enemyArrows.splice(i, 1);
       continue;
     }
-    for (let j = castle.archers.length - 1; j >= 0; j--) {
-      const ar = castle.archers[j];
-      if (Math.hypot(a.x - ar.x, a.y - ar.y) < 18) {
-        if (!ar.hero) ar.hp -= 15;
-        spawnBurst(effects, a.x, a.y, '#ef4444', 6);
+    for (let j = castle.soldiers.length - 1; j >= 0; j--) {
+      const s = castle.soldiers[j];
+      if (s.hero) continue;
+      if (Math.hypot(a.x - s.x, a.y - s.y) < 18) {
+        s.hp -= 20;
+        spawnBurst(effects, a.x, a.y, '#ef4444', 5);
         castle.enemyArrows.splice(i, 1);
-        if (!ar.hero && ar.hp <= 0) {
-          spawnBurst(effects, ar.x, ar.y, '#f87171', 12);
-          castle.archers.splice(j, 1);
-          if (castle.archers.length === 0) castle.gameOver = true;
-        }
+        if (s.hp <= 0) castle.soldiers.splice(j, 1);
         break;
       }
     }
@@ -410,7 +468,6 @@ export function updateCastle(castle, effects, dt) {
 export function renderCastle(ctx, width, height, box, castle, effects) {
   const gateX = 148;
 
-  // 1. Meadow battlefield
   const bg = ctx.createLinearGradient(0, 0, width, 0);
   bg.addColorStop(0, '#1e3a2f');
   bg.addColorStop(0.55, '#1f4d36');
@@ -418,20 +475,18 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Dirt road
   ctx.fillStyle = 'rgba(120, 88, 52, 0.42)';
   ctx.fillRect(gateX - 10, height * 0.38, width, height * 0.24);
 
-  // 2. Stone Castle Fortress
   drawCastleFortress(ctx, gateX, height, castle.hp / castle.maxHp);
 
-  // 3. Flying arrows (golden friendly + crimson demon)
+  // Flying arrows
   ctx.save();
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   for (const a of castle.arrows) {
     ctx.save();
-    ctx.strokeStyle = a.hero ? '#fde047' : '#fef9c3';
+    ctx.strokeStyle = '#fef08a';
     ctx.translate(a.x, a.y);
     ctx.rotate(a.angle);
     ctx.beginPath();
@@ -453,17 +508,22 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
   }
   ctx.restore();
 
-  // 4. All defending Archers (with visible health bars!)
+  // 6 tower archers
   for (const ar of castle.archers) {
     drawArcher(ctx, ar);
   }
 
-  // 5. All invading enemies (with visible health bars!)
+  // Ground soldiers, Heroes, & Friendly Giant Monster
+  for (const s of castle.soldiers) {
+    if (s.monster) drawFriendlyMonster(ctx, s);
+    else drawKnight(ctx, s);
+  }
+
+  // Invading monsters, Demon Troll, Big Pink Monster, Orcs
   for (const o of castle.orcs) {
     drawOrc(ctx, o);
   }
 
-  // 6. Particles
   for (let i = 0; i < effects.particles.length; i++) {
     const pt = effects.particles[i];
     const alpha = Math.max(0, 1 - pt.age / pt.duration);
@@ -476,7 +536,7 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
     ctx.restore();
   }
 
-  // 7. Clean Top HUD
+  // Top HUD
   ctx.save();
   ctx.fillStyle = 'rgba(10, 20, 38, 0.85)';
   ctx.beginPath();
@@ -493,17 +553,16 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
   ctx.fillText(`WAVE ${castle.wave}`, width * 0.5 - 150, 32);
   ctx.fillStyle = castle.hp > 50 ? '#4ade80' : '#f87171';
   ctx.fillText(`WALL ${castle.hp}`, width * 0.5 - 45, 32);
-  ctx.fillStyle = '#6ee7b7';
-  ctx.fillText(`ARCHERS ${castle.archers.length}`, width * 0.5 + 65, 32);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(`KNIGHTS ${castle.soldiers.length}`, width * 0.5 + 65, 32);
   ctx.fillStyle = '#93c5fd';
   ctx.fillText(`KILLS ${castle.kills}`, width * 0.5 + 165, 32);
 
   ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
-  ctx.fillText('Tap castle to add archers · Tap enemies to zap! · Heroes: WASD & ARROWS', width * 0.5, 68);
+  ctx.fillText('Heroes: WASD & ARROWS (immortal!) · Tap ground to spawn knights or zap monsters!', width * 0.5, 68);
   ctx.restore();
 
-  // Pop texts
   for (const pt of castle.popTexts) {
     ctx.save();
     ctx.font = '900 38px -apple-system, BlinkMacSystemFont, sans-serif';
@@ -572,7 +631,6 @@ function drawCastleFortress(ctx, gateX, height, hpRatio) {
     ctx.fill();
   }
 
-  // Castle Wall HP bar
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(14, 16, 12, height - 32);
   ctx.fillStyle = hpRatio > 0.35 ? '#4ade80' : '#ef4444';
@@ -586,62 +644,6 @@ function drawHealthBar(ctx, x, y, w, ratio, color = '#4ade80') {
   ctx.fillRect(x - w * 0.5, y, w, 4.5);
   ctx.fillStyle = color;
   ctx.fillRect(x - w * 0.5, y, w * Math.max(0, Math.min(1, ratio)), 4.5);
-}
-
-function drawArcher(ctx, ar) {
-  ctx.save();
-  ctx.translate(ar.x, ar.y);
-
-  if (ar.hero) {
-    ctx.strokeStyle = ar.color;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Tunic
-  ctx.fillStyle = ar.color;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.roundRect(-8, -7, 16, 16, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  // Hooded head
-  ctx.fillStyle = '#f5c6a5';
-  ctx.beginPath();
-  ctx.arc(0, -10, 6.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = ar.hero ? ar.color : '#047857';
-  ctx.beginPath();
-  ctx.arc(0, -12, 7.2, Math.PI, 0);
-  ctx.fill();
-
-  // Bow
-  ctx.strokeStyle = ar.hero ? '#fde047' : '#fef08a';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(9, 0, 11, -1.05, 1.05);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#f8fafc';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(14, -9.5);
-  ctx.lineTo(ar.pull > 0.1 ? 6 : 12, 0);
-  ctx.lineTo(14, 9.5);
-  ctx.stroke();
-
-  // Visible health bar on every archer!
-  drawHealthBar(ctx, 0, -24, 24, ar.hp / ar.maxHp, ar.hero ? '#38bdf8' : '#4ade80');
-
-  if (ar.sayTimer > 0 && ar.sayText) {
-    drawMiniBubble(ctx, 0, -44, ar.sayText, '#ffffff', '#0f172a');
-  }
-
-  ctx.restore();
 }
 
 function drawMiniBubble(ctx, x, y, text, bg, fg) {
@@ -664,6 +666,179 @@ function drawMiniBubble(ctx, x, y, text, bg, fg) {
   ctx.restore();
 }
 
+function drawArcher(ctx, ar) {
+  ctx.save();
+  ctx.translate(ar.x, ar.y);
+  ctx.fillStyle = '#059669';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-8, -7, 16, 16, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f5c6a5';
+  ctx.beginPath();
+  ctx.arc(0, -10, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#047857';
+  ctx.beginPath();
+  ctx.arc(0, -12, 7.2, Math.PI, 0);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(9, 0, 11, -1.05, 1.05);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFriendlyMonster(ctx, m) {
+  ctx.save();
+  ctx.translate(m.x, m.y);
+  ctx.scale(3.1, 3.1);
+
+  // Cyan smash wave on attack!
+  if (m.slash > 0.1) {
+    ctx.strokeStyle = '#a5f3fc';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(8, 0, 22, -1.0, 1.0);
+    ctx.stroke();
+  }
+
+  // Fluffy giant cyan friendly monster body!
+  ctx.fillStyle = '#06b6d4';
+  ctx.strokeStyle = '#ecfeff';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(-14, -10, 28, 24, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#22d3ee';
+  ctx.beginPath();
+  ctx.arc(0, -13, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute glowing horns
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-6, -20);
+  ctx.lineTo(-12, -28);
+  ctx.moveTo(6, -20);
+  ctx.lineTo(12, -28);
+  ctx.stroke();
+
+  // Happy brave eyes
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(-3.5, -14, 2.2, 0, Math.PI * 2);
+  ctx.arc(4.5, -14, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawHealthBar(ctx, 0, -32, 24, m.hp / m.maxHp, '#22d3ee');
+  if (m.sayTimer > 0 && m.sayText) {
+    drawMiniBubble(ctx, 0, -48, m.sayText, '#083344', '#a5f3fc');
+  }
+  ctx.restore();
+}
+
+function drawKnight(ctx, s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  const scale = s.hero ? 1.25 : 0.95;
+  ctx.scale(scale, scale);
+
+  if (s.hero) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, s.mounted ? 4 : 0, s.mounted ? 24 : 19, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (s.mounted) {
+    ctx.save();
+    ctx.translate(0, 10);
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11, 5); ctx.lineTo(-14, 15);
+    ctx.moveTo(-4, 5); ctx.lineTo(-2, 15);
+    ctx.moveTo(6, 5); ctx.lineTo(9, 15);
+    ctx.moveTo(12, 5); ctx.lineTo(15, 14);
+    ctx.stroke();
+    ctx.fillStyle = s.hero ? '#92400e' : '#a16207';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-17, -6, 33, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(10, -16, 10, 15, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.translate(-1, -7);
+  }
+
+  if (s.slash > 0.1) {
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(6, 0, 22, -0.9, 0.9);
+    ctx.stroke();
+  }
+
+  // Broadsword
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(10, -18, 4.5, 18);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(6, -2, 12.5, 3.5);
+
+  // Golden armor torso
+  const grad = ctx.createLinearGradient(-10, -8, 10, 10);
+  grad.addColorStop(0, '#fef08a');
+  grad.addColorStop(0.5, s.hero ? s.color : '#f59e0b');
+  grad.addColorStop(1, '#b45309');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = '#fef9c3';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-10, -8, 20, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Shield
+  ctx.fillStyle = '#1e3a8a';
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-16, -6); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.lineTo(-10.5, 12); ctx.lineTo(-16, 6); ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Golden helmet
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(0, -10, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(1, -12, 7, 3.5);
+
+  drawHealthBar(ctx, 0, -25, 22, s.hp / s.maxHp, s.hero ? '#38bdf8' : '#4ade80');
+  if (s.sayTimer > 0 && s.sayText) {
+    drawMiniBubble(ctx, 0, -42, s.sayText, '#ffffff', '#0f172a');
+  }
+  ctx.restore();
+}
+
 function drawOrc(ctx, o) {
   ctx.save();
   ctx.translate(o.x, o.y);
@@ -671,7 +846,7 @@ function drawOrc(ctx, o) {
 
   ctx.fillStyle = o.isPink ? '#ff4fa3' : o.isDemon ? '#450a0a' : o.isArrowDemon ? '#7f1d1d' : o.isTroll ? '#5b21b6' : o.isBlack ? '#0f172a' : '#22c55e';
   ctx.strokeStyle = o.isPink ? '#ffd1e8' : o.isDemon ? '#f97316' : o.isArrowDemon ? '#ef4444' : o.isTroll ? '#1e1b4b' : o.isBlack ? '#ef4444' : '#052e16';
-  ctx.lineWidth = o.isDemon || o.isPink ? 2.8 : 2;
+  ctx.lineWidth = o.isDemon || o.isPink ? 2.6 : 2;
   ctx.beginPath();
   ctx.roundRect(-13, -10, 26, 22, 8);
   ctx.fill();
@@ -687,14 +862,11 @@ function drawOrc(ctx, o) {
     ctx.strokeStyle = o.isArrowDemon ? '#f87171' : '#fb923c';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-7, -18);
-    ctx.quadraticCurveTo(-15, -28, -8, -32);
-    ctx.moveTo(7, -18);
-    ctx.quadraticCurveTo(15, -28, 8, -32);
+    ctx.moveTo(-7, -18); ctx.quadraticCurveTo(-15, -28, -8, -32);
+    ctx.moveTo(7, -18); ctx.quadraticCurveTo(15, -28, 8, -32);
     ctx.stroke();
   }
 
-  // Eyes
   ctx.fillStyle = '#ef4444';
   ctx.beginPath();
   ctx.arc(-4, -13, 2.2, 0, Math.PI * 2);
@@ -711,8 +883,7 @@ function drawOrc(ctx, o) {
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-12, 2);
-    ctx.lineTo(-20, -12);
+    ctx.moveTo(-12, 2); ctx.lineTo(-20, -12);
     ctx.stroke();
     ctx.fillStyle = '#94a3b8';
     ctx.beginPath();
@@ -720,12 +891,9 @@ function drawOrc(ctx, o) {
     ctx.fill();
   }
 
-  // Visible health bar on every enemy!
-  drawHealthBar(ctx, 0, -28, 24, o.hp / o.maxHp, o.isDemon ? '#f97316' : '#ef4444');
-
+  drawHealthBar(ctx, 0, -28, 24, o.hp / o.maxHp, o.isPink ? '#ff4fa3' : o.isDemon ? '#f97316' : '#ef4444');
   if (o.sayTimer > 0 && o.sayText) {
-    drawMiniBubble(ctx, 0, -46, o.sayText, '#1e1b4b', o.isDemon ? '#fb923c' : '#fca5a5');
+    drawMiniBubble(ctx, 0, -46, o.sayText, '#1e1b4b', o.isPink ? '#ff99cc' : '#fca5a5');
   }
-
   ctx.restore();
 }
