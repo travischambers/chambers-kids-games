@@ -115,6 +115,24 @@ export function updateLions(s, effects, dt) {
       l.y += (dy / len) * lionSpeed * dt;
       if (dx !== 0) l.facing = dx > 0 ? 1 : -1;
       l.hop += dt * 14;
+    } else if (s.prey.length > 0) {
+      // Auto-prowl & chase the closest animal whenever nobody is pressing keys!
+      let nearest = s.prey[0];
+      let best = Infinity;
+      for (const p of s.prey) {
+        const d = Math.hypot(p.x - l.x, p.y - l.y);
+        if (d < best) {
+          best = d;
+          nearest = p;
+        }
+      }
+      const pdx = nearest.x - l.x;
+      const pdy = nearest.y - l.y;
+      const plen = Math.hypot(pdx, pdy) || 1;
+      l.x += (pdx / plen) * 185 * dt;
+      l.y += (pdy / plen) * 185 * dt;
+      if (Math.abs(pdx) > 4) l.facing = pdx > 0 ? 1 : -1;
+      l.hop += dt * 11;
     }
     l.x = Math.max(36, Math.min(w - 36, l.x));
     l.y = Math.max(96, Math.min(h - 32, l.y));
@@ -173,15 +191,30 @@ export function updateLions(s, effects, dt) {
 }
 
 export function renderLions(ctx, width, height, box, s, effects) {
-  // Gorgeous Sunset Pink Savanna!
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#be185d');
-  sky.addColorStop(0.28, '#ec4899');
-  sky.addColorStop(0.45, '#f9a8d4');
-  sky.addColorStop(0.46, '#db2777');
-  sky.addColorStop(1, '#831843');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
+  // HALF GREEN, HALF PINK Sunset Savanna so EVERYBODY wins!
+  const leftSky = ctx.createLinearGradient(0, 0, 0, height);
+  leftSky.addColorStop(0, '#065f46');
+  leftSky.addColorStop(0.45, '#34d399');
+  leftSky.addColorStop(0.46, '#16a34a');
+  leftSky.addColorStop(1, '#14532d');
+  ctx.fillStyle = leftSky;
+  ctx.fillRect(0, 0, width * 0.5, height);
+
+  const rightSky = ctx.createLinearGradient(0, 0, 0, height);
+  rightSky.addColorStop(0, '#be185d');
+  rightSky.addColorStop(0.45, '#f9a8d4');
+  rightSky.addColorStop(0.46, '#ec4899');
+  rightSky.addColorStop(1, '#831843');
+  ctx.fillStyle = rightSky;
+  ctx.fillRect(width * 0.5, 0, width * 0.5, height);
+
+  // Soft glowing blend seam down the middle
+  const seam = ctx.createLinearGradient(width * 0.5 - 40, 0, width * 0.5 + 40, 0);
+  seam.addColorStop(0, 'rgba(52, 211, 153, 0)');
+  seam.addColorStop(0.5, 'rgba(255, 255, 255, 0.25)');
+  seam.addColorStop(1, 'rgba(249, 168, 212, 0)');
+  ctx.fillStyle = seam;
+  ctx.fillRect(width * 0.5 - 40, 0, 80, height);
 
   // Glowing pink sunset sun
   ctx.save();
