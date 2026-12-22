@@ -96,8 +96,8 @@ export function resetLego(s) {
   // Crowned King Knight standing proud at his throne!
   s.units.push({ ...makeUnit('knight', mid * TILE + TILE * 0.5, groundY - 22), isKing: true, hp: 220, maxHp: 220 });
 
-  for (let i = 0; i < 12; i++) {
-    s.units.push(makeUnit('knight', (mid - 3 + i * 0.75) * TILE, groundY - 22));
+  for (let i = 0; i < 30; i++) {
+    s.units.push(makeUnit('knight', (mid - 4 + (i % 15) * 0.65) * TILE, groundY - 22));
   }
   // Station loyal guards, 2 Archers, and a LEGO Catapult ON TOP of the castle!
   s.units.push(makeUnit('archer', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
@@ -162,7 +162,7 @@ export function setupLegoInput(canvas, state) {
     const key = `${col},${row}`;
 
     if (tool.spawn && !forceErase) {
-      if (s.units.length < 48) {
+      if (s.units.length < 120) {
         s.units.push(makeUnit(tool.spawn, pt.x, pt.y));
         spawnBurst(state.effects, pt.x, pt.y, tool.color, 8);
         audio.playBounce(tool.spawn === 'knight' ? 540 : 300, 0, 'top');
