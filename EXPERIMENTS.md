@@ -36,3 +36,4 @@
 | 32 | `Bigger Field & Smaller Players` | Restart football, make field bigger, make players smaller and clearer | Expanded the football field to fill the entire box, shrunk players for crisp open spacing, and added glowing yellow rings with `WASD` / `ARROWS` tags on the two human captains. |
 | 33 | `Edge-to-Edge Stadium` | Make the football field way bigger | Expanded the football field edge-to-edge across 100% of the viewport and slimmed players slightly so the stadium feels huge! |
 | 34 | `Giant Kickoff` | Make players way bigger and start with the ball | Scaled all 22 football players up to bold 1.85x giants and handed the football directly to the human Red QB (`WASD`) at kickoff! |
+| 35 | `Fair Alternating Kickoff` | Blue starts with the ball first; alternate possession after each touchdown | Blue captain (`ARROWS`) now starts with the football on kickoff, and after every touchdown the other team gets the ball next! |

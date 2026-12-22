@@ -86,7 +86,7 @@ function buildTeam(field, team) {
   });
 }
 
-export function resetFootball(fb, box, resetScores = false) {
+export function resetFootball(fb, box, resetScores = false, startTeam = 'blue') {
   fb.field = computeField(box);
   const { rect } = fb.field;
   if (resetScores) {
@@ -99,15 +99,15 @@ export function resetFootball(fb, box, resetScores = false) {
     ...buildTeam(fb.field, 'blue'),
   ];
 
-  const redQB = fb.players.find((p) => p.team === 'red' && p.isHuman) || fb.players[0];
+  const qb = fb.players.find((p) => p.team === startTeam && p.isHuman) || fb.players[0];
   fb.ball = {
-    x: redQB ? redQB.x + 14 : rect.cx,
-    y: redQB ? redQB.y : rect.cy,
+    x: qb ? qb.x + qb.facing * 16 : rect.cx,
+    y: qb ? qb.y : rect.cy,
     vx: 0,
     vy: 0,
     angle: 0,
-    carrier: redQB || null,
-    pickupCooldown: 0.35,
+    carrier: qb || null,
+    pickupCooldown: 0.7,
   };
   fb.draggedBall = false;
   fb.samples = [];
@@ -217,7 +217,7 @@ export function updateFootball(fb, effects, dt) {
   if (fb.tdCooldown > 0) {
     fb.tdCooldown -= dt;
     if (fb.tdCooldown <= 0) {
-      resetFootball(fb, { left: rect.x, top: rect.y, width: rect.w, height: rect.h }, false);
+      resetFootball(fb, { left: rect.x, top: rect.y, width: rect.w, height: rect.h }, false, fb.nextKickoffTeam || 'blue');
     }
     return;
   }
@@ -332,6 +332,7 @@ export function updateFootball(fb, effects, dt) {
   // Touchdown detection!
   if (ball.x >= playX + playW) {
     fb.scores.red += 6;
+    fb.nextKickoffTeam = 'blue';
     fb.tdCooldown = 1.6;
     spawnBurst(effects, ball.x, ball.y, '#ef4444', 36);
     spawnBurst(effects, ball.x, ball.y, '#ffd166', 24);
@@ -340,6 +341,7 @@ export function updateFootball(fb, effects, dt) {
     fb.popTexts.push({ x: rect.cx, y: rect.cy, text: 'RED TOUCHDOWN! +6', color: '#fca5a5', age: 0, duration: 1.5 });
   } else if (ball.x <= playX) {
     fb.scores.blue += 6;
+    fb.nextKickoffTeam = 'red';
     fb.tdCooldown = 1.6;
     spawnBurst(effects, ball.x, ball.y, '#3b82f6', 36);
     spawnBurst(effects, ball.x, ball.y, '#ffd166', 24);
