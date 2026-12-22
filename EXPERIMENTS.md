@@ -27,3 +27,4 @@
 | 23 | `Smart Arc Auto-Aim Shots` | Make it easier to shoot | When jumping while dribbling, the shot now calculates a smooth high-arc trajectory aimed right at the rival hoop from anywhere on the court! |
 | 24 | `Talking Referee` | Add a ref and make them talk | Added a striped-shirt referee with a cap and whistle who follows the ball, hops with arms raised on every score, blows a trill whistle, shows a comic speech bubble, and actually calls the shots out loud using Web Speech! |
 | 25 | `Mega Titan Players` | Make the guys 100 times bigger | Scaled the players up to hilariously massive 3.2x giant titans so they tower right up to the hoops while still fitting on the court! |
+| 26 | `Giant Referee` | Make the ref huge / way bigger | Scaled the talking striped-shirt referee up to 3.0x giant size to match the titan players! |
