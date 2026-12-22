@@ -66,6 +66,22 @@ export function resetCastle(castle) {
     });
   }
 
+  // Pack 6 archers right inside the TOP TOWER circle!
+  const topTowerY = h * 0.22;
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6;
+    castle.archers.push({
+      hero: false,
+      x: 110 + Math.cos(a) * 20,
+      y: topTowerY + Math.sin(a) * 20,
+      hp: 45,
+      maxHp: 45,
+      timer: 0.15 + i * 0.08,
+      pull: 0,
+      color: '#10b981',
+    });
+  }
+
   // Opening siege wave: demons, arrow demons, black orcs, trolls & the colossal Demon Troll!
   for (let i = 0; i < 8; i++) {
     spawnEnemy(castle, w - 20 - i * 32, i % 3 === 0 ? 'black' : 'orc');
