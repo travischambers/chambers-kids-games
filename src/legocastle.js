@@ -400,8 +400,21 @@ export function updateLego(s, effects, dt) {
     }
 
     if (u.trapped) {
-      // Caught inside a dropped iron cage!
+      // Caught inside a dropped iron cage or jail cell!
       continue;
+    }
+
+    // Automatically trap any non-hero unit that walks into a placed iron jail cell!
+    if (s.jails && s.jails.length > 0 && !(u.isKing && !u.isOrcKing)) {
+      for (const j of s.jails) {
+        if (u.x >= j.x && u.x <= j.x + j.w && u.y >= j.y - 16 && u.y <= j.y + j.h + 16) {
+          u.trapped = true;
+          u.x = Math.max(j.x + 14, Math.min(j.x + j.w - 14, u.x));
+          spawnBurst(effects, u.x, u.y, '#cbd5e1', 6);
+          break;
+        }
+      }
+      if (u.trapped) continue;
     }
 
     if (targetIdx !== -1) {
