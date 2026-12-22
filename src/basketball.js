@@ -12,7 +12,7 @@ export function createBasketballState(box) {
     balls: [],
     players: [],
     keys: new Set(),
-    scores: { left: 0, right: 0 },
+    scores: { left: 0, right: 0, ref: 0 },
     draggedBall: null,
     samples: [],
     lastBounceMs: 0,
@@ -66,6 +66,7 @@ export function resetBasketball(bball, box, resetScores = false) {
   if (resetScores) {
     bball.scores.left = 0;
     bball.scores.right = 0;
+    bball.scores.ref = 0;
   }
 
   const r = Math.max(24, Math.min(30, rect.h * 0.052));
@@ -271,6 +272,7 @@ export function updateBasketball(bball, effects, dt) {
         watchBall.vy = -560 - Math.random() * 120;
         watchBall.vAngle = watchBall.vx * 0.02;
         watchBall.shotStartX = ref.x;
+        watchBall.lastShooter = 'ref';
         audio.playWhistle();
         refSay(ref, Math.random() < 0.5 ? 'MY TURN!' : 'REF BLOCK!');
       }
@@ -352,6 +354,7 @@ export function updateBasketball(bball, effects, dt) {
           ball.vy = (dy - 0.5 * shotGravity * flightTime * flightTime) / flightTime;
           ball.vAngle = ball.vx * 0.014;
           ball.shotStartX = p.x;
+          ball.lastShooter = p.id;
           p.bumpCooldown = 0.25;
           audio.playBounce(440, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
         }
@@ -428,6 +431,7 @@ export function updateBasketball(bball, effects, dt) {
           ball.vy = Math.min(-520, p.vy * 0.65 - 420 - Math.random() * 90);
           ball.vAngle = ball.vx * 0.015;
           ball.shotStartX = p.x;
+          ball.lastShooter = p.id;
           audio.playBounce(420, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
         }
       }
@@ -525,20 +529,28 @@ export function updateBasketball(bball, effects, dt) {
         if (Math.abs(ball.x - hoop.rimX) <= hoop.rimRadius + 14) {
           const isThree = Math.abs((ball.shotStartX ?? rect.cx) - hoop.rimX) > threePtRadius;
           const pts = isThree ? 3 : 2;
-          bball.scores[sideKey] += pts;
+          const scorer = ball.lastShooter === 'ref' ? 'ref' : sideKey;
+          bball.scores[scorer] = (bball.scores[scorer] || 0) + pts;
           ball.swishCooldown = 0.75;
-          spawnBurst(effects, hoop.rimX, hoop.rimY, color, 28);
+          spawnBurst(effects, hoop.rimX, hoop.rimY, scorer === 'ref' ? '#f8fafc' : color, 28);
           spawnBurst(effects, hoop.rimX, hoop.rimY, '#ffd166', 16);
           audio.playWinner();
           audio.playWhistle();
           if (bball.ref) {
             bball.ref.celebrate = 1.6;
-            refSay(bball.ref, isThree ? 'THREE POINTER! SWISH!' : 'BUCKET! GOOD SHOT!');
+            refSay(
+              bball.ref,
+              scorer === 'ref'
+                ? 'REF SCORES! HA HA!'
+                : isThree
+                ? 'THREE POINTER! SWISH!'
+                : 'BUCKET! GOOD SHOT!'
+            );
           }
           bball.popTexts.push({
             x: hoop.rimX,
             y: hoop.rimY - 30,
-            text: isThree ? 'SWISH! +3' : 'SWISH! +2',
+            text: scorer === 'ref' ? `REF +${pts}!` : isThree ? 'SWISH! +3' : 'SWISH! +2',
             color: '#ffe599',
             age: 0,
             duration: 1.0,
@@ -657,30 +669,31 @@ export function renderBasketball(ctx, width, height, box, bball, effects) {
     drawBasketball(ctx, ball, bball.draggedBall === ball);
   }
 
-  // Minimal scoreboard at top center
+  // Minimal scoreboard at top center (RED — REF — BLU)
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(10, 20, 40, 0.78)';
+  ctx.fillStyle = 'rgba(10, 20, 40, 0.82)';
   ctx.beginPath();
-  ctx.roundRect(rect.cx - 115, rect.y + 12, 230, 44, 22);
+  ctx.roundRect(rect.cx - 175, rect.y + 12, 350, 44, 22);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+  ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
   ctx.fillStyle = '#ff6b81';
-  ctx.fillText(`RED ${bball.scores.left}`, rect.cx - 56, rect.y + 35);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.fillText('—', rect.cx, rect.y + 35);
+  ctx.fillText(`RED ${bball.scores.left}`, rect.cx - 110, rect.y + 35);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(`REF ${bball.scores.ref || 0}`, rect.cx, rect.y + 35);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText(`${bball.scores.right} BLU`, rect.cx + 56, rect.y + 35);
+  ctx.fillText(`BLU ${bball.scores.right}`, rect.cx + 110, rect.y + 35);
 
   ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-  ctx.fillText('#1 WASD', rect.cx - 56, rect.y + 66);
-  ctx.fillText('#1 ARROWS', rect.cx + 56, rect.y + 66);
+  ctx.fillText('#1 WASD', rect.cx - 110, rect.y + 66);
+  ctx.fillText('AI REF', rect.cx, rect.y + 66);
+  ctx.fillText('#1 ARROWS', rect.cx + 110, rect.y + 66);
   ctx.restore();
 
   // Swish pop texts

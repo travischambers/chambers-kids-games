@@ -31,3 +31,4 @@
 | 27 | `Colossal Godzilla Ref` | Make the ref 100 more times bigger | Scaled the talking referee up to a colossal 5.5x giant filling the whole arena behind the players! |
 | 28 | `Ref Plays Too!` | Make the ref play too | The colossal referee now actively chases the ball, swats it with wild trick shots, blows his whistle, and shouts "MY TURN!" or "REF BLOCK!" |
 | 29 | `Players Bigger Than Ref!` | Make us bigger than the ref | Scaled Red & Blue up to a gigantic 6.0x and adjusted the ref to 4.2x so the players officially tower over the referee! |
+| 30 | `Ref Scoreboard` | Make a score for the ref | Added REF right onto the scoreboard (`RED — REF — BLU`), tracked the referee's shots, and awarded points + celebrations when the ref sinks a basket! |
