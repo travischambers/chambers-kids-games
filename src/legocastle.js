@@ -50,7 +50,7 @@ export function resetLego(s) {
   s.units = [];
   s.projectiles = [];
   s.traps = [];
-  s.waveTimer = 10;
+  s.waveTimer = 0.2;
   const cols = Math.ceil(window.innerWidth / TILE);
   const rows = Math.ceil(window.innerHeight / TILE);
   s.groundRow = Math.max(10, rows - 3);
@@ -274,7 +274,7 @@ export function updateLego(s, effects, dt) {
   const keys = s.keys || new Set();
 
   // Auto-send 30 Orcs, 9 Bad Trolls & 3 Good Trolls every 10 seconds (+ top up tower archers)!
-  if (typeof s.waveTimer !== 'number') s.waveTimer = 10;
+  if (typeof s.waveTimer !== 'number') s.waveTimer = 0.2;
   s.waveTimer -= dt;
   if (s.waveTimer <= 0) {
     s.waveTimer = 10;
