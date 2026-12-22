@@ -23,8 +23,8 @@ export function createFootballState(box) {
 }
 
 export function computeField(box) {
-  const padX = Math.max(14, box.width * 0.025);
-  const padY = Math.max(16, box.height * 0.04);
+  const padX = 6;
+  const padY = 6;
   const rect = {
     x: box.left + padX,
     y: box.top + padY,
@@ -34,7 +34,7 @@ export function computeField(box) {
   rect.cx = rect.x + rect.w * 0.5;
   rect.cy = rect.y + rect.h * 0.5;
 
-  const ezW = rect.w * 0.1; // Left & Right end zones (10 yards each)
+  const ezW = rect.w * 0.085; // Left & Right end zones
   const playX = rect.x + ezW;
   const playW = rect.w - ezW * 2;
   return { rect, ezW, playX, playW };
@@ -79,8 +79,8 @@ function buildTeam(field, team) {
       vx: 0,
       vy: 0,
       facing: dir,
-      radius: 13,
-      speed: c.isHuman ? 270 : c.role === 'wr' ? 195 : c.role === 'rb' ? 185 : 155,
+      radius: 10,
+      speed: c.isHuman ? 285 : c.role === 'wr' ? 190 : c.role === 'rb' ? 180 : 145,
       homeX: playX + relX * playW,
       homeY: rect.y + c.yr * rect.h,
     };
@@ -488,40 +488,46 @@ function drawFootballPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
 
-  // Subtle white ring around the two human-controlled captains
+  // Bright unmistakable glowing ring + label on the two human captains!
   if (p.isHuman) {
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, p.radius + 5, 0, Math.PI * 2);
+    ctx.arc(0, 0, p.radius + 6, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(p.team === 'red' ? 'WASD' : 'ARROWS', 0, -p.radius - 8);
   }
 
   // Shoulder pads
   ctx.fillStyle = p.color;
-  ctx.strokeStyle = p.dark;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.roundRect(-13, -10, 26, 20, 7);
+  ctx.roundRect(-10, -8, 20, 16, 6);
   ctx.fill();
   ctx.stroke();
 
   // Helmet
   ctx.fillStyle = '#f8fafc';
   ctx.beginPath();
-  ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = p.color;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = p.dark;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   // Facemask stripe
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(p.facing * 7, -4);
-  ctx.lineTo(p.facing * 10, 0);
-  ctx.lineTo(p.facing * 7, 4);
+  ctx.moveTo(p.facing * 5.5, -3);
+  ctx.lineTo(p.facing * 8, 0);
+  ctx.lineTo(p.facing * 5.5, 3);
   ctx.stroke();
 
   ctx.restore();
