@@ -244,6 +244,23 @@ export function setupLegoInput(canvas, state) {
     }
 
     if (forceErase || tool.erase) {
+      // Unlock & remove a jail cell (freeing every prisoner trapped inside!)
+      if (s.jails) {
+        for (let ji = s.jails.length - 1; ji >= 0; ji--) {
+          const j = s.jails[ji];
+          if (pt.x >= j.x && pt.x <= j.x + j.w && pt.y >= j.y && pt.y <= j.y + j.h) {
+            s.jails.splice(ji, 1);
+            for (const u of s.units) {
+              if (u.trapped && u.x >= j.x - 16 && u.x <= j.x + j.w + 16 && u.y >= j.y - 24 && u.y <= j.y + j.h + 24) {
+                u.trapped = false;
+              }
+            }
+            spawnBurst(state.effects, j.x + j.w * 0.5, j.y + j.h * 0.5, '#facc15', 14);
+            audio.playCrack(1);
+            return;
+          }
+        }
+      }
       if (s.blocks.has(key)) {
         const old = s.blocks.get(key);
         s.blocks.delete(key);
