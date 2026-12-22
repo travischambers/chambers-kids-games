@@ -92,11 +92,7 @@ export function resetLego(s) {
   for (let i = 0; i < 12; i++) {
     s.units.push(makeUnit('knight', (mid - 3 + i * 0.75) * TILE, groundY - 22));
   }
-  for (let i = 0; i < 10; i++) {
-    s.units.push(makeUnit('orc', (mid + 7 + i * 0.85) * TILE, groundY - 22));
-  }
-  s.units.push(makeUnit('troll', (mid + 11) * TILE, groundY - 36));
-  s.units.push(makeUnit('troll', (mid + 14) * TILE, groundY - 36));
+  // Ready to build! Click +Orc or +Troll on the hotbar to send the invasion when you're ready!
 }
 
 function makeUnit(team, x, y) {
@@ -249,6 +245,25 @@ export function updateLego(s, effects, dt) {
       const target = s.units[targetIdx];
       const dx = target.x - u.x;
       u.dir = dx >= 0 ? 1 : -1;
+
+      // Purple Trolls can SMASH right through LEGO castle bricks!
+      if (u.isTroll && u.cd <= 0) {
+        const checkCol = Math.floor((u.x + u.dir * 26) / TILE);
+        const checkRow = s.groundRow - 1;
+        const bKey = `${checkCol},${checkRow}`;
+        if (s.blocks.has(bKey)) {
+          const old = s.blocks.get(bKey);
+          s.blocks.delete(bKey);
+          const upperKey = `${checkCol},${checkRow - 1}`;
+          if (s.blocks.has(upperKey)) s.blocks.delete(upperKey);
+          const def = LEGO_PALETTE.find((p) => p.id === old);
+          spawnBurst(effects, checkCol * TILE + TILE * 0.5, checkRow * TILE + TILE * 0.5, def?.color || '#94a3b8', 12);
+          audio.playCrack(1);
+          u.cd = 0.75;
+          u.slash = 1;
+        }
+      }
+
       if (best > 28) {
         u.x += u.dir * (u.team === 'knight' ? 78 : 70) * dt;
       } else if (u.cd <= 0) {
