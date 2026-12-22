@@ -115,14 +115,15 @@ export function resetBuilder(b) {
   b.blocks.set(`${mid + 2},${g - 6}`, 'torch');
 
   // Cute roaming blocky Minecraft-style animals!
-  const types = ['sheep', 'pig', 'cow', 'chicken', 'pig', 'sheep', 'chicken', 'cow'];
+  const types = ['sheep', 'pig', 'cow', 'chicken', 'sheep', 'sheep', 'chicken', 'cow', 'lion', 'lion'];
   b.animals = types.map((type, idx) => ({
     type,
-    x: 90 + (idx / types.length) * Math.max(400, window.innerWidth - 180),
+    x: 80 + (idx / types.length) * Math.max(400, window.innerWidth - 160),
     dir: idx % 2 === 0 ? 1 : -1,
-    speed: type === 'chicken' ? 42 : type === 'pig' ? 30 : 24,
+    speed: type === 'lion' ? 76 : type === 'chicken' ? 42 : type === 'pig' ? 30 : 26,
     hopPhase: Math.random() * Math.PI * 2,
     turnTimer: 2 + Math.random() * 4,
+    nomTimer: 0,
   }));
 }
 
@@ -166,7 +167,31 @@ export function setupBuilderInput(canvas, state) {
         spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, oldDef?.color || '#cbd5e1', 8);
         audio.playCrack(1);
       }
-    } else {
+    } else if (a.type === 'lion') {
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-19, -22, 36, 17);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-19, -18);
+    ctx.lineTo(-27, -26);
+    ctx.stroke();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(8, -30, 18, 22);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(14, -26, 12, 14);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(21, -23, 3, 3);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-15, -5, 5, 6);
+    ctx.fillRect(10, -5, 5, 6);
+    if (a.nomTimer > 0) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NOM!', 0, -34);
+    }
+  } else {
       if (b.blocks.get(key) !== tool.id) {
         b.blocks.set(key, tool.id);
         spawnBurst(state.effects, col * TILE + TILE * 0.5, row * TILE + TILE * 0.5, tool.top, 5);
@@ -235,11 +260,41 @@ export function updateBuilder(b, dt) {
     if (cl.x > 1.15) cl.x = -0.15;
   }
 
-  // Cute roaming Minecraft-style animals wandering along the grass!
+  // Cute roaming Minecraft-style animals + lions chasing sheep!
   if (!b.animals) return;
   const maxX = Math.max(300, window.innerWidth - 40);
-  for (const a of b.animals) {
-    a.hopPhase += dt * (a.type === 'chicken' ? 8 : 5);
+  for (let i = b.animals.length - 1; i >= 0; i--) {
+    const a = b.animals[i];
+    if (!a) continue;
+    a.hopPhase += dt * (a.type === 'lion' ? 11 : a.type === 'chicken' ? 8 : 5);
+    if (a.nomTimer > 0) a.nomTimer = Math.max(0, a.nomTimer - dt);
+
+    if (a.type === 'lion') {
+      let targetIdx = -1;
+      let best = Infinity;
+      for (let j = 0; j < b.animals.length; j++) {
+        const s = b.animals[j];
+        if (s.type !== 'sheep') continue;
+        const d = Math.abs(s.x - a.x);
+        if (d < best) {
+          best = d;
+          targetIdx = j;
+        }
+      }
+      if (targetIdx !== -1) {
+        const sheep = b.animals[targetIdx];
+        a.dir = sheep.x >= a.x ? 1 : -1;
+        a.x += a.dir * a.speed * dt;
+        if (best < 24) {
+          b.animals.splice(targetIdx, 1);
+          if (targetIdx < i) i--;
+          a.nomTimer = 1.2;
+          audio.playCrack(1);
+        }
+        continue;
+      }
+    }
+
     a.turnTimer -= dt;
     if (a.turnTimer <= 0) {
       a.turnTimer = 2 + Math.random() * 4;
@@ -293,12 +348,15 @@ export function renderBuilder(ctx, width, height, box, b, effects) {
   }
   ctx.stroke();
 
-  // 2. Render all placed blocks with tactile 3D bevels!
+  // 2. Render all placed blocks — ALL PINK CASTLE EDITION!
   for (const [key, id] of b.blocks.entries()) {
     const [cs, rs] = key.split(',');
     const c = Number(cs);
     const r = Number(rs);
-    const def = PALETTE.find((p) => p.id === id);
+    const isGround = r >= b.groundRow;
+    const def = isGround || id === 'toilet'
+      ? PALETTE.find((p) => p.id === id)
+      : PALETTE.find((p) => p.id === 'pink');
     if (!def) continue;
     drawBlock(ctx, c * TILE, r * TILE, TILE, def);
   }
@@ -367,7 +425,31 @@ export function renderBuilder(ctx, width, height, box, b, effects) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🚽', sx + hb.slotW * 0.5, sy + 16);
-    } else {
+    } else if (a.type === 'lion') {
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-19, -22, 36, 17);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-19, -18);
+    ctx.lineTo(-27, -26);
+    ctx.stroke();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(8, -30, 18, 22);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(14, -26, 12, 14);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(21, -23, 3, 3);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-15, -5, 5, 6);
+    ctx.fillRect(10, -5, 5, 6);
+    if (a.nomTimer > 0) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NOM!', 0, -34);
+    }
+  } else {
       drawBlock(ctx, sx + hb.slotW * 0.5 - 11, sy + 5, 22, def);
     }
 
@@ -429,6 +511,30 @@ function drawAnimal(ctx, a, groundY) {
     ctx.fillStyle = '#475569';
     ctx.fillRect(-16, -6, 5, 7);
     ctx.fillRect(10, -6, 5, 7);
+  } else if (a.type === 'lion') {
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-19, -22, 36, 17);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-19, -18);
+    ctx.lineTo(-27, -26);
+    ctx.stroke();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(8, -30, 18, 22);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(14, -26, 12, 14);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(21, -23, 3, 3);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-15, -5, 5, 6);
+    ctx.fillRect(10, -5, 5, 6);
+    if (a.nomTimer > 0) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NOM!', 0, -34);
+    }
   } else {
     // Tiny hopping golden-beaked chicken!
     ctx.fillStyle = '#ffffff';
