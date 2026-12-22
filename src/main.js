@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { audio } from './audio.js';
-import { createEffects, clearEffects, spawnImpactPulse, updateEffects } from './effects.js';
+import { createEffects, clearEffects, spawnImpactPulse, spawnBurst, updateEffects } from './effects.js';
 import { computeBallRadius, createBall, updateEntityVisuals } from './entities.js';
 import { updateEvents, resetEvents } from './events.js';
 import {
@@ -29,6 +29,8 @@ const state = {
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
+  nameplates: [],
+  winner: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -36,6 +38,87 @@ const state = {
   accumulatorMs: 0,
   simTimeSec: 0,
 };
+
+function layoutNameplates() {
+  const box = state.box;
+  const w = 112;
+  const h = 38;
+  const margin = 8;
+
+  for (let i = 0; i < state.nameplates.length; i++) {
+    const np = state.nameplates[i];
+    let x = box.cx - w * 0.5;
+    let y = box.top + margin;
+
+    if (np.side === 'top') {
+      x = box.left + box.width * np.t - w * 0.5;
+      y = box.top + margin;
+    } else if (np.side === 'bottom') {
+      x = box.left + box.width * np.t - w * 0.5;
+      y = box.bottom - h - margin;
+    } else if (np.side === 'right') {
+      x = box.right - w - margin;
+      y = box.top + box.height * np.t - h * 0.5;
+    } else if (np.side === 'left') {
+      x = box.left + margin;
+      y = box.top + box.height * np.t - h * 0.5;
+    }
+
+    np.rect = {
+      x: Math.max(box.left + 4, Math.min(box.right - w - 4, x)),
+      y: Math.max(box.top + 4, Math.min(box.bottom - h - 4, y)),
+      w,
+      h,
+    };
+  }
+}
+
+function initNameplates() {
+  state.nameplates = CONFIG.nameplates.map((cfg) => ({
+    ...cfg,
+    out: false,
+    rect: { x: 0, y: 0, w: 112, h: 38 },
+  }));
+  state.winner = null;
+  layoutNameplates();
+}
+
+function checkNameplateHits() {
+  if (state.winner) return;
+
+  for (let e = 0; e < state.entities.length; e++) {
+    const entity = state.entities[e];
+    if (entity.type !== 'ball' || entity.isGrabbed) continue;
+    const pos = entity.body.position;
+    const r = entity.radius;
+
+    for (let i = 0; i < state.nameplates.length; i++) {
+      const np = state.nameplates[i];
+      if (np.out) continue;
+      const rect = np.rect;
+
+      const closestX = Math.max(rect.x, Math.min(pos.x, rect.x + rect.w));
+      const closestY = Math.max(rect.y, Math.min(pos.y, rect.y + rect.h));
+      const dist = Math.hypot(pos.x - closestX, pos.y - closestY);
+
+      if (dist <= r) {
+        np.out = true;
+        spawnBurst(state.effects, closestX, closestY, np.color, 20);
+        spawnImpactPulse(state.effects, closestX, closestY, np.side, 1.25, np.color);
+        audio.playOut();
+
+        const remaining = state.nameplates.filter((p) => !p.out);
+        if (remaining.length === 1) {
+          state.winner = remaining[0];
+          const wr = state.winner.rect;
+          spawnBurst(state.effects, wr.x + wr.w * 0.5, wr.y + wr.h * 0.5, '#ffd166', 28);
+          audio.playWinner();
+        }
+        break;
+      }
+    }
+  }
+}
 
 function handleCollision({ entity, side, x, y, speed }) {
   const normIntensity = Math.max(0.35, Math.min(1.4, speed / 480));
@@ -65,6 +148,7 @@ function sizeCanvas() {
   if (state.physics) {
     resizePhysics(state.physics, newBox, state.entities);
   }
+  layoutNameplates();
 }
 
 function resetExperiment() {
@@ -75,8 +159,9 @@ function resetExperiment() {
   state.entities.length = 0;
   clearEffects(state.effects);
   resetEvents(state);
+  initNameplates();
 
-  // Reset to one vibrant red ball starting diagonally from center
+  // Reset to one vibrant pink ball starting diagonally from center
   const radius = computeBallRadius(state.box);
   const ball = createBall(state.box.cx, state.box.cy, radius);
   state.entities.push(ball);
@@ -180,6 +265,7 @@ function init() {
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
         stepPhysics(state.physics, state.entities);
+        checkNameplateHits();
         state.simTimeSec += fixedDtSec;
         updateEvents(state, fixedDtSec, state.simTimeSec);
         for (let i = 0; i < state.entities.length; i++) {

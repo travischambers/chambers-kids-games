@@ -57,6 +57,26 @@ export function spawnImpactPulse(effects, x, y, wallSide, intensity = 1, color =
   }
 }
 
+export function spawnBurst(effects, x, y, color = '#ff4fa3', count = 18) {
+  for (let i = 0; i < count; i++) {
+    if (effects.particles.length >= CONFIG.limits.maxParticles) {
+      effects.particles.shift();
+    }
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const speed = 90 + Math.random() * 220;
+    effects.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 3 + Math.random() * 4.5,
+      age: 0,
+      duration: 0.45 + Math.random() * 0.3,
+      color,
+    });
+  }
+}
+
 export function updateEffects(effects, dt) {
   for (let i = effects.pulses.length - 1; i >= 0; i--) {
     const p = effects.pulses[i];

@@ -13,13 +13,23 @@ export const CONFIG = {
     wallCore: 'rgba(155, 205, 255, 0.72)',
     wallGlow: 'rgba(90, 175, 255, 0.38)',
     wallCorner: 'rgba(205, 232, 255, 0.85)',
-    ballCore: '#ff3342',
-    ballHighlight: '#ff9ea6',
-    ballShadow: '#8c0d1f',
-    ballRim: 'rgba(255, 140, 130, 0.45)',
-    ballGlow: 'rgba(255, 58, 72, 0.42)',
-    pulseColor: 'rgba(255, 102, 114, 0.9)',
+    ballCore: '#ff4fa3',
+    ballHighlight: '#ffc4e1',
+    ballShadow: '#9e1359',
+    ballRim: 'rgba(255, 170, 215, 0.55)',
+    ballGlow: 'rgba(255, 79, 163, 0.48)',
+    pulseColor: 'rgba(255, 110, 185, 0.92)',
+    trailRgb: '255, 92, 170',
   },
+
+  // Player nameplates placed around the box walls
+  nameplates: [
+    { id: 'rocky', name: 'Rocky', side: 'top', t: 0.28, color: '#5ce1e6' },
+    { id: 'ava', name: 'Ava', side: 'top', t: 0.72, color: '#a78bfa' },
+    { id: 'archie', name: 'Archie', side: 'right', t: 0.5, color: '#ffd166' },
+    { id: 'stella', name: 'Stella', side: 'bottom', t: 0.72, color: '#6ee7b7' },
+    { id: 'caroline', name: 'Caroline', side: 'bottom', t: 0.28, color: '#fb923c' },
+  ],
 
   // Layout & enclosure geometry
   box: {

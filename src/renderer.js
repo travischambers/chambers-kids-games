@@ -44,12 +44,21 @@ export function renderScene(ctx, width, height, state, nowSec) {
     drawTrail(ctx, entities[i], nowSec);
   }
 
-  // 4. Impact pulse rings (clipped cleanly inside the chamber)
+  // 4. Impact pulse rings and particle bursts (clipped cleanly inside the chamber)
   drawPulses(ctx, effects);
+  drawParticles(ctx, effects);
 
-  // 5. Entities (red ball + any future entities)
+  // 5. Player nameplates mounted around the inside edges of the box
+  drawNameplates(ctx, state.box, state.nameplates, state.winner, nowSec);
+
+  // 6. Entities (pink ball + any future entities)
   for (let i = 0; i < entities.length; i++) {
     drawEntity(ctx, entities[i]);
+  }
+
+  // 7. Subtle winner banner when only one name remains
+  if (state.winner) {
+    drawWinnerBanner(ctx, state.box, state.winner, nowSec);
   }
 
   ctx.restore();
@@ -124,11 +133,122 @@ function drawTrail(ctx, entity, nowSec) {
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     ctx.lineTo(p1.x, p1.y);
-    ctx.strokeStyle = `rgba(255, 72, 86, ${(strength * 0.34).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(${CONFIG.colors.trailRgb}, ${(strength * 0.36).toFixed(3)})`;
     ctx.lineWidth = Math.max(2, baseRadius * 1.15 * strength);
     ctx.lineCap = 'round';
     ctx.stroke();
   }
+}
+
+function drawParticles(ctx, effects) {
+  for (let i = 0; i < effects.particles.length; i++) {
+    const pt = effects.particles[i];
+    const t = pt.age / pt.duration;
+    const alpha = Math.max(0, 1 - t);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pt.color || CONFIG.colors.ballCore;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, Math.max(1, (pt.radius || 4) * (1 - t * 0.5)), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawNameplates(ctx, box, nameplates, winner, nowSec) {
+  if (!nameplates || nameplates.length === 0) return;
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (let i = 0; i < nameplates.length; i++) {
+    const np = nameplates[i];
+    const isWinner = winner && winner.id === np.id;
+    const r = np.rect;
+    const cx = r.x + r.w * 0.5;
+    const cy = r.y + r.h * 0.5;
+
+    ctx.save();
+    const radius = 10;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, radius);
+
+    if (np.out) {
+      ctx.fillStyle = 'rgba(20, 28, 46, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 85, 115, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (isWinner) {
+      const pulse = 0.7 + 0.3 * Math.sin(nowSec * 6);
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 18 * pulse;
+      ctx.fillStyle = 'rgba(65, 50, 14, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else {
+      ctx.shadowColor = np.color;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(13, 25, 50, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = np.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.shadowBlur = 0;
+    ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
+    ctx.fillStyle = np.out ? 'rgba(160, 175, 205, 0.42)' : isWinner ? '#ffe599' : '#f4f8ff';
+    ctx.fillText(np.name, cx, cy + 1);
+
+    if (np.out) {
+      // Crisp diagonal strikethrough + subtle OUT tag
+      ctx.strokeStyle = 'rgba(255, 79, 130, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(r.x + 12, cy);
+      ctx.lineTo(r.x + r.w - 12, cy);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawWinnerBanner(ctx, box, winner, nowSec) {
+  const pulse = 1 + 0.03 * Math.sin(nowSec * 5);
+  ctx.save();
+  ctx.translate(box.cx, box.cy);
+  ctx.scale(pulse, pulse);
+
+  const label = `${winner.name.toUpperCase()} WINS!`;
+  ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
+  const tw = ctx.measureText(label).width;
+  const bw = tw + 56;
+  const bh = 68;
+
+  ctx.shadowColor = 'rgba(255, 209, 102, 0.45)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = 'rgba(11, 22, 44, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffe599';
+  ctx.fillText(label, 0, 2);
+
+  ctx.restore();
 }
 
 function drawPulses(ctx, effects) {
@@ -142,7 +262,7 @@ function drawPulses(ctx, effects) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255, 118, 128, ${alpha.toFixed(3)})`;
+    ctx.strokeStyle = `rgba(${CONFIG.colors.trailRgb}, ${alpha.toFixed(3)})`;
     ctx.lineWidth = Math.max(1, 3.2 * (1 - t));
     ctx.stroke();
 
@@ -150,8 +270,8 @@ function drawPulses(ctx, effects) {
     if (t < 0.45) {
       const coreAlpha = (1 - t / 0.45) * 0.35 * Math.min(1.2, p.intensity);
       const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 34);
-      glow.addColorStop(0, `rgba(255, 165, 170, ${coreAlpha.toFixed(3)})`);
-      glow.addColorStop(1, 'rgba(255, 90, 100, 0)');
+      glow.addColorStop(0, `rgba(255, 190, 224, ${coreAlpha.toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(255, 90, 170, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 34, 0, Math.PI * 2);
@@ -175,9 +295,9 @@ function drawEntity(ctx, entity) {
   // Subtle ambient red glow behind the ball
   const glowRadius = r * (entity.isGrabbed ? 2.6 : 2.25);
   const ambient = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, glowRadius);
-  ambient.addColorStop(0, entity.isGrabbed ? 'rgba(255, 76, 90, 0.52)' : entity.colors.glow);
-  ambient.addColorStop(0.55, 'rgba(255, 42, 62, 0.12)');
-  ambient.addColorStop(1, 'rgba(255, 42, 62, 0)');
+  ambient.addColorStop(0, entity.isGrabbed ? 'rgba(255, 105, 180, 0.58)' : entity.colors.glow);
+  ambient.addColorStop(0.55, 'rgba(255, 79, 163, 0.14)');
+  ambient.addColorStop(1, 'rgba(255, 79, 163, 0)');
   ctx.fillStyle = ambient;
   ctx.beginPath();
   ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
@@ -204,7 +324,7 @@ function drawEntity(ctx, entity) {
   );
   sphereGrad.addColorStop(0, entity.colors.highlight);
   sphereGrad.addColorStop(0.28, entity.colors.core);
-  sphereGrad.addColorStop(0.84, '#c41428');
+  sphereGrad.addColorStop(0.84, '#d91f7a');
   sphereGrad.addColorStop(1, entity.colors.shadow);
 
   ctx.beginPath();
@@ -269,7 +389,7 @@ function drawWalls(ctx, box, effects) {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineWidth = 3.5;
-    ctx.shadowColor = 'rgba(255, 100, 114, 0.85)';
+    ctx.shadowColor = 'rgba(255, 100, 180, 0.85)';
     ctx.shadowBlur = 14;
 
     let grad;
@@ -278,9 +398,9 @@ function drawWalls(ctx, box, effects) {
       const x1 = Math.max(box.left, f.x - halfSpan);
       const x2 = Math.min(box.right, f.x + halfSpan);
       grad = ctx.createLinearGradient(x1, y, x2, y);
-      grad.addColorStop(0, 'rgba(255, 130, 140, 0)');
-      grad.addColorStop(0.5, `rgba(255, 185, 190, ${alpha.toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(255, 130, 140, 0)');
+      grad.addColorStop(0, 'rgba(255, 120, 190, 0)');
+      grad.addColorStop(0.5, `rgba(255, 200, 230, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 120, 190, 0)');
       ctx.strokeStyle = grad;
       ctx.beginPath();
       ctx.moveTo(x1, y);
@@ -291,9 +411,9 @@ function drawWalls(ctx, box, effects) {
       const y1 = Math.max(box.top, f.y - halfSpan);
       const y2 = Math.min(box.bottom, f.y + halfSpan);
       grad = ctx.createLinearGradient(x, y1, x, y2);
-      grad.addColorStop(0, 'rgba(255, 130, 140, 0)');
-      grad.addColorStop(0.5, `rgba(255, 185, 190, ${alpha.toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(255, 130, 140, 0)');
+      grad.addColorStop(0, 'rgba(255, 120, 190, 0)');
+      grad.addColorStop(0.5, `rgba(255, 200, 230, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 120, 190, 0)');
       ctx.strokeStyle = grad;
       ctx.beginPath();
       ctx.moveTo(x, y1);
