@@ -1,0 +1,103 @@
+/**
+ * Central configuration for Chambers Physics Lab.
+ * Keep frequently changed parameters here for fast live iteration.
+ */
+export const CONFIG = {
+  // Visual palette (science museum exhibit aesthetic)
+  colors: {
+    bgOuter: '#060c18',
+    bgCenter: '#0d1a33',
+    boxFill: 'rgba(11, 23, 46, 0.72)',
+    gridMinor: 'rgba(115, 165, 235, 0.065)',
+    gridMajor: 'rgba(115, 165, 235, 0.14)',
+    wallCore: 'rgba(155, 205, 255, 0.72)',
+    wallGlow: 'rgba(90, 175, 255, 0.38)',
+    wallCorner: 'rgba(205, 232, 255, 0.85)',
+    ballCore: '#ff3342',
+    ballHighlight: '#ff9ea6',
+    ballShadow: '#8c0d1f',
+    ballRim: 'rgba(255, 140, 130, 0.45)',
+    ballGlow: 'rgba(255, 58, 72, 0.42)',
+    pulseColor: 'rgba(255, 102, 114, 0.9)',
+  },
+
+  // Layout & enclosure geometry
+  box: {
+    paddingTop: 42,
+    paddingRight: 24,
+    paddingBottom: 24,
+    paddingLeft: 24,
+    wallThickness: 48, // Hidden physics wall thickness (prevents tunneling)
+    gridMinorStep: 32,
+    gridMajorEvery: 4,
+    cornerLength: 16,
+  },
+
+  // Physics simulation parameters
+  physics: {
+    gravityX: 0,
+    gravityY: 0,
+    fixedDt: 1000 / 60,
+    maxSubSteps: 4,
+    positionIterations: 8,
+    velocityIterations: 6,
+    maintainSpeed: true,
+    minSpeed: 180, // px/s
+    maxSpeed: 1600, // px/s
+  },
+
+  // Initial red ball
+  ball: {
+    baseRadius: 34, // Easily visible from several feet away
+    minRadius: 22,
+    maxRadius: 44,
+    initialSpeed: 410, // px/s — energetic but easy to follow
+    initialAngleDeg: 34, // Diagonal launch
+    restitution: 1,
+    friction: 0,
+    frictionStatic: 0,
+    frictionAir: 0,
+    inertia: Infinity,
+  },
+
+  // Motion trail
+  trail: {
+    enabled: true,
+    maxPoints: 26,
+    sampleDistance: 4,
+    fadeDuration: 0.45, // seconds
+  },
+
+  // Impact pulses
+  effects: {
+    maxPulses: 24,
+    pulseDuration: 0.42, // seconds
+    pulseMaxRadius: 72,
+    wallFlashDuration: 0.28, // seconds
+    wallFlashSpread: 90,
+  },
+
+  // Synthesized audio
+  audio: {
+    enabled: true,
+    masterVolume: 0.42,
+    minBounceIntervalMs: 35,
+    baseFrequency: 240,
+    maxFrequency: 460,
+  },
+
+  // Drag & throw interaction
+  input: {
+    grabPadding: 18, // Extra hit margin for comfortable touch/mouse grabbing
+    velocitySampleCount: 6,
+    velocitySampleMaxAgeMs: 110,
+    throwMultiplier: 1.0,
+    minThrowSpeed: 90,
+  },
+
+  // Safety limits to keep 60 FPS smooth
+  limits: {
+    maxEntities: 300,
+    maxParticles: 400,
+  },
+};

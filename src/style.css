@@ -1,0 +1,146 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #070e1d;
+  color: #dce8ff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lab {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#sim-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: default;
+}
+
+#sim-canvas.is-hovering {
+  cursor: grab;
+}
+
+#sim-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.hud-brand {
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(173, 200, 240, 0.42);
+  pointer-events: none;
+  line-height: 1;
+}
+
+.hud-controls {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(10, 20, 40, 0.55);
+  border: 1px solid rgba(130, 175, 245, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0.65;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.hud-controls:hover,
+.hud-controls:focus-within {
+  opacity: 1;
+  border-color: rgba(130, 175, 245, 0.28);
+}
+
+.hud-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(205, 224, 255, 0.85);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.hud-btn:hover {
+  background: rgba(130, 175, 245, 0.16);
+  color: #ffffff;
+}
+
+.hud-btn:active {
+  transform: scale(0.92);
+}
+
+.hud-btn:focus-visible {
+  outline: 2px solid rgba(110, 185, 255, 0.65);
+  outline-offset: 1px;
+}
+
+.hud-btn .icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+/* Toggle icons */
+#btn-pause .icon-play {
+  display: none;
+}
+#btn-pause[aria-pressed="true"] .icon-pause {
+  display: none;
+}
+#btn-pause[aria-pressed="true"] .icon-play {
+  display: block;
+}
+
+#btn-mute .icon-sound-off {
+  display: none;
+}
+#btn-mute[aria-pressed="true"] .icon-sound-on {
+  display: none;
+}
+#btn-mute[aria-pressed="true"] .icon-sound-off {
+  display: block;
+}
+
+#btn-fullscreen .icon-fs-exit {
+  display: none;
+}
+#btn-fullscreen[aria-pressed="true"] .icon-fs-enter {
+  display: none;
+}
+#btn-fullscreen[aria-pressed="true"] .icon-fs-exit {
+  display: block;
+}
