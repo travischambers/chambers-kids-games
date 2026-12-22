@@ -61,10 +61,12 @@ export function resetCastle(castle) {
     });
   }
 
-  // Ground army: 2 immortal Hero Knights + MASSIVE 45-knight golden cavalry army!
+  // Ground army: 2 immortal Hero Knights + TWO HUGE FRIENDLY GIANTS + 45 golden knights!
   castle.soldiers = [
     { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.40, hp: 100, maxHp: 100, color: '#38bdf8', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
     { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.60, hp: 100, maxHp: 100, color: '#fbbf24', slash: 0, cd: 0, sayText: '', sayTimer: 0 },
+    { id: 'giant1', hero: true, monster: true, x: 400, y: h * 0.34, hp: 2500, maxHp: 2500, color: '#06b6d4', slash: 0, cd: 0, sayText: 'GIANT POWER!', sayTimer: 2.2 },
+    { id: 'giant2', hero: true, monster: true, x: 400, y: h * 0.66, hp: 2500, maxHp: 2500, color: '#22d3ee', slash: 0, cd: 0, sayText: 'SMASH ORCS!', sayTimer: 2.2 },
   ];
 
   for (let i = 0; i < 45; i++) {
@@ -758,7 +760,7 @@ function drawArcher(ctx, ar) {
 function drawFriendlyMonster(ctx, m) {
   ctx.save();
   ctx.translate(m.x, m.y);
-  ctx.scale(3.1, 3.1);
+  ctx.scale(4.2, 4.2);
 
   // Cyan smash wave on attack!
   if (m.slash > 0.1) {
