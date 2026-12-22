@@ -429,8 +429,9 @@ function drawLegoBrick(ctx, x, y, size, def) {
 function drawLegoUnit(ctx, u) {
   ctx.save();
   const hop = Math.abs(Math.sin(u.hop)) * 3;
-  const sc = u.isTroll ? 1.85 : u.isOrcKing ? 1.45 : 1;
-  ctx.translate(u.x, u.y - hop - (u.isTroll ? 14 : u.isOrcKing ? 8 : 0));
+  const sc = u.isKing && !u.isOrcKing ? 2.7 : u.isTroll ? 1.85 : u.isOrcKing ? 1.6 : 1;
+  const lift = u.isKing && !u.isOrcKing ? 34 : u.isTroll ? 14 : u.isOrcKing ? 10 : 0;
+  ctx.translate(u.x, u.y - hop - lift);
   ctx.scale(u.dir * sc, sc);
 
   if (u.slash > 0.1) {

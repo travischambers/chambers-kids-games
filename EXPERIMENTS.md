@@ -78,3 +78,4 @@
 | 74 | `Royal King Throne & Bigger LEGO Battle` | More knights, more orcs, more trolls, and a throne for the King | Built a gleaming golden royal throne inside the LEGO castle with a crowned King Knight, and doubled the battle to 12 Knights vs. 10 Orcs and 2 giant purple Trolls! |
 | 75 | `Castle-Smashing Trolls (On-Command Invasion)` | Send orcs when done building + orc/troll that breaks our castle | Held back the invasion until you click **+Orc** or **+Troll** on the hotbar, and gave purple Trolls the power to SMASH right through your LEGO castle bricks with flying crumbs! |
 | 76 | `Throne Block & Orc King` | Add a placeable Throne block + a King for the orcs | Added a placeable golden **Throne** block and a crowned giant **+OrcKing** spawner right onto the LEGO Castle hotbar! |
+| 77 | `4-Block-Tall Giant King` | Make the King the size of 4 blocks | Scaled up the crowned LEGO King to stand a mighty 4 blocks tall inside his castle! |
