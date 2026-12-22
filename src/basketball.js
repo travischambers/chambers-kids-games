@@ -304,13 +304,18 @@ export function updateBasketball(bball, effects, dt) {
       p.onGround = false;
       p.jumpAnim = 1;
 
-      // Launching a shot or dunk while dribbling!
+      // Launching a smart high-arc shot aimed right at the rival hoop!
       for (const ball of bball.balls) {
         if (ball.carrierId === p.id) {
           ball.carrierId = null;
-          const shotDir = p.id === 'red' ? 1 : -1;
-          ball.vx = p.vx * 0.5 + shotDir * 300;
-          ball.vy = -660;
+          const targetHoop = p.id === 'red' ? rightHoop : leftHoop;
+          const dx = targetHoop.rimX - ball.x;
+          const dy = (targetHoop.rimY - 12) - ball.y;
+          const flightTime = Math.max(0.55, Math.min(1.05, Math.abs(dx) / 520 + 0.35));
+          const shotGravity = 680;
+          const jitter = (Math.random() - 0.5) * 32;
+          ball.vx = (dx / flightTime) + jitter;
+          ball.vy = (dy - 0.5 * shotGravity * flightTime * flightTime) / flightTime;
           ball.vAngle = ball.vx * 0.014;
           ball.shotStartX = p.x;
           p.bumpCooldown = 0.25;

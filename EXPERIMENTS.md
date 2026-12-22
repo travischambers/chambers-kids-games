@@ -24,3 +24,4 @@
 | 20 | `1v1 Super-Jump Showdown` | 1-on-1 only + jump way higher | Switched back to a crisp 1-on-1 showdown (#1 Red on WASD vs #1 Blue on Arrows) and boosted jump velocity so both players can leap way higher toward the rims. |
 | 21 | `Sky-High Slam Dunks` | Jump even higher + slam dunks | Boosted jump velocity even higher and added a boom-shaking SLAM DUNK! when touching the ball mid-air near the rival rim, with confetti burst and explosion sound. |
 | 22 | `Dribbling & Steals` | Make it so we can dribble | Running into the ball on the ground picks it up for smooth bouncing dribbling right in front of the player; jumping launches a high-arc shot (or slam dunk near the rim!), and rivals can steal the ball by running into it! |
+| 23 | `Smart Arc Auto-Aim Shots` | Make it easier to shoot | When jumping while dribbling, the shot now calculates a smooth high-arc trajectory aimed right at the rival hoop from anywhere on the court! |
