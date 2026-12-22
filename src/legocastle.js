@@ -222,7 +222,18 @@ export function setupLegoInput(canvas, state) {
 
     if (tool.spawn && !forceErase) {
       if (s.units.length < 120) {
-        s.units.push(makeUnit(tool.spawn, pt.x, pt.y));
+        const u = makeUnit(tool.spawn, pt.x, pt.y);
+        // If spawned inside a placed iron jail cell, lock them right inside it!
+        if (s.jails) {
+          for (const j of s.jails) {
+            if (pt.x >= j.x && pt.x <= j.x + j.w && pt.y >= j.y && pt.y <= j.y + j.h) {
+              u.trapped = true;
+              u.x = Math.max(j.x + 14, Math.min(j.x + j.w - 14, u.x));
+              break;
+            }
+          }
+        }
+        s.units.push(u);
         spawnBurst(state.effects, pt.x, pt.y, tool.color, 8);
         audio.playBounce(tool.spawn === 'knight' ? 540 : 300, 0, 'top');
       }
