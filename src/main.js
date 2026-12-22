@@ -606,6 +606,7 @@ function init() {
       if (state.football) state.football.keys.add(key);
       if (state.castle) state.castle.keys.add(key);
       if (state.lions) state.lions.keys.add(key);
+      if (state.lego) state.lego.keys.add(key);
     }
 
     if (event.code === 'Space') {
@@ -628,7 +629,9 @@ function init() {
     if (state.basketball) state.basketball.keys.delete(key);
     if (state.football) state.football.keys.delete(key);
     if (state.castle) state.castle.keys.delete(key);
+    if (state.lions) state.lions.delete?.(key);
     if (state.lions) state.lions.keys.delete(key);
+    if (state.lego) state.lego.keys.delete(key);
   });
 
   // Responsive resizing

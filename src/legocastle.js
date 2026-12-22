@@ -31,6 +31,7 @@ export function createLegoState() {
     blocks: new Map(),
     units: [],
     projectiles: [],
+    keys: new Set(),
     selected: 0,
     drawing: false,
     erasing: false,
@@ -239,6 +240,7 @@ export function setupLegoInput(canvas, state) {
 export function updateLego(s, effects, dt) {
   const groundY = s.groundRow * TILE - 22;
   const maxX = Math.max(300, window.innerWidth - 28);
+  const keys = s.keys || new Set();
 
   for (let i = s.units.length - 1; i >= 0; i--) {
     const u = s.units[i];
@@ -246,6 +248,60 @@ export function updateLego(s, effects, dt) {
     u.hop += dt * 7;
     if (u.cd > 0) u.cd -= dt;
     if (u.slash > 0) u.slash = Math.max(0, u.slash - dt * 3.5);
+
+    // The 4-block-tall Crowned LEGO King is YOUR controllable hero (WASD or Arrow Keys)!
+    if (u.isKing && !u.isOrcKing) {
+      let mx = 0;
+      if (keys.has('a') || keys.has('arrowleft')) mx -= 1;
+      if (keys.has('d') || keys.has('arrowright')) mx += 1;
+      if (mx !== 0) {
+        u.x += mx * 260 * dt;
+        u.dir = mx > 0 ? 1 : -1;
+      }
+      if ((keys.has('w') || keys.has('arrowup')) && Math.abs(u.vy || 0) < 1) {
+        u.vy = -420;
+      }
+      u.vy = (u.vy || 0) + 980 * dt;
+      u.y += u.vy * dt;
+      // Land on ground or highest LEGO brick
+      const kCol = Math.floor(u.x / TILE);
+      let kSupport = groundY;
+      for (let r = Math.max(0, Math.floor((u.y + 18) / TILE)); r <= s.groundRow; r++) {
+        if (s.blocks.has(`${kCol},${r}`)) {
+          kSupport = r * TILE - 22;
+          break;
+        }
+      }
+      if (u.y >= kSupport) {
+        u.y = kSupport;
+        u.vy = 0;
+      }
+      // Immortal hero king!
+      u.hp = u.maxHp;
+      u.x = Math.max(28, Math.min(maxX, u.x));
+
+      // Slash nearby orcs/trolls automatically!
+      if (u.cd <= 0) {
+        for (let j = s.units.length - 1; j >= 0; j--) {
+          const e = s.units[j];
+          if (e.team === 'knight') continue;
+          if (Math.hypot(e.x - u.x, e.y - u.y) < 72) {
+            u.cd = 0.25;
+            u.slash = 1;
+            e.hp -= 55;
+            spawnBurst(effects, e.x, e.y, '#fde047', 10);
+            if (e.hp <= 0) {
+              spawnBurst(effects, e.x, e.y, '#22c55e', 16);
+              audio.playCrack(1);
+              s.units.splice(j, 1);
+              if (j < i) i--;
+            }
+            break;
+          }
+        }
+      }
+      continue;
+    }
     // Stand on top of the highest LEGO brick directly underneath the unit!
     const col = Math.floor(u.x / TILE);
     let supportY = groundY;
@@ -626,4 +682,13 @@ function drawLegoUnit(ctx, u) {
   ctx.fillRect(-10, -28, 20 * ratio, 3.5);
 
   ctx.restore();
+
+  if (u.isKing && !u.isOrcKing) {
+    ctx.save();
+    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('YOU (WASD / ARROWS)', u.x, u.y - 122);
+    ctx.restore();
+  }
 }
