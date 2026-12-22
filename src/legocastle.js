@@ -102,32 +102,8 @@ export function resetLego(s) {
   s.blocks.set(`${mid + 1},${g - 1}`, 'darkgray');
   s.blocks.set(`${mid},${g - 2}`, 'throne');
 
-  // Crowned King Knight standing proud at his throne!
-  s.units.push({ ...makeUnit('knight', mid * TILE + TILE * 0.5, groundY - 22), isKing: true, hp: 220, maxHp: 220 });
-
-  for (let i = 0; i < 15; i++) {
-    s.units.push(makeUnit('goodtroll', (mid - 4 + (i % 5) * 1.4) * TILE, groundY - 14 - Math.floor(i / 5) * 26));
-  }
-  for (let i = 0; i < 30; i++) {
-    s.units.push(makeUnit('knight', (mid - 4 + (i % 15) * 0.65) * TILE, groundY - 22));
-  }
-  // Station loyal guards, 6 Archers, and a LEGO Catapult ON TOP of the castle!
-  s.units.push(makeUnit('archer', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
-  s.units.push(makeUnit('archer', (mid - 6) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
-  s.units.push(makeUnit('archer', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
-  s.units.push(makeUnit('archer', (mid + 6) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
-  s.units.push(makeUnit('archer', (mid - 3) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  s.units.push(makeUnit('archer', (mid + 3) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  s.units.push(makeUnit('catapult', mid * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  s.units.push(makeUnit('knight', (mid - 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  s.units.push(makeUnit('knight', (mid + 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
-  // Ready to battle! Send an awesome wave of 14 Orcs, 2 Trolls & the crowned Orc King!
-  for (let i = 0; i < 14; i++) {
-    s.units.push(makeUnit('orc', (cols - 1 - (i % 7) * 1.1) * TILE, groundY - 22 - Math.floor(i / 7) * 28));
-  }
-  s.units.push(makeUnit('troll', (cols - 3) * TILE, groundY - 36));
-  s.units.push(makeUnit('troll', (cols - 6) * TILE, groundY - 36));
-  s.units.push(makeUnit('orcking', (cols - 4.5) * TILE, groundY - 30));
+  // Start with a clean empty battlefield (no guys and no king) so kids can spawn everything themselves!
+  s.units = [];
 }
 
 function makeUnit(team, x, y) {
