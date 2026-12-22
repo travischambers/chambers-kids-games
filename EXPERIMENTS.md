@@ -38,3 +38,4 @@
 | 34 | `Giant Kickoff` | Make players way bigger and start with the ball | Scaled all 22 football players up to bold 1.85x giants and handed the football directly to the human Red QB (`WASD`) at kickoff! |
 | 35 | `Fair Alternating Kickoff` | Blue starts with the ball first; alternate possession after each touchdown | Blue captain (`ARROWS`) now starts with the football on kickoff, and after every touchdown the other team gets the ball next! |
 | 36 | `Cartoon Football People` | Make them into persons | Turned all 22 football players into standing cartoon football people with jerseys, numbers, helmets, facemasks, arms, legs, and cleats! |
+| 37 | `Back to Basketball` | Go back to basketball | Switched right back to the latest hardwood basketball court (with giant players, high-arc smart shots, slam dunks, dribbling, and the talking scoring ref!). |
