@@ -335,6 +335,28 @@ export function updateBasketball(bball, effects, dt) {
       p.facing = 1;
     }
 
+    const wantPass = (p.isHuman && p.id === 'red' && keys.has('s'))
+      || (p.isHuman && p.id === 'blue' && keys.has('arrowdown'));
+    if (wantPass && p.bumpCooldown <= 0) {
+      for (const ball of bball.balls) {
+        if (ball.carrierId === p.id) {
+          const other = bball.players.find((pl) => pl.id !== p.id);
+          if (other) {
+            ball.carrierId = null;
+            const dx = other.x - ball.x;
+            const dy = (other.y - 16) - ball.y;
+            const t = 0.45;
+            ball.vx = dx / t;
+            ball.vy = (dy - 0.5 * 680 * t * t) / t;
+            ball.vAngle = ball.vx * 0.015;
+            ball.lastShooter = p.id;
+            p.bumpCooldown = 0.35;
+            audio.playBounce(360, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
+          }
+        }
+      }
+    }
+
     if (wantJump && p.onGround) {
       p.vy = jumpVel;
       p.onGround = false;
