@@ -82,6 +82,8 @@ export function resetBasketball(bball, box, resetScores = false) {
       c2: '#f96d00',
       c3: '#8c3100',
       swishCooldown: 0,
+      carrierId: null,
+      dribblePhase: 0,
       shotStartX: rect.cx,
     },
   ];
@@ -301,6 +303,20 @@ export function updateBasketball(bball, effects, dt) {
       p.vy = jumpVel;
       p.onGround = false;
       p.jumpAnim = 1;
+
+      // Launching a shot or dunk while dribbling!
+      for (const ball of bball.balls) {
+        if (ball.carrierId === p.id) {
+          ball.carrierId = null;
+          const shotDir = p.id === 'red' ? 1 : -1;
+          ball.vx = p.vx * 0.5 + shotDir * 300;
+          ball.vy = -660;
+          ball.vAngle = ball.vx * 0.014;
+          ball.shotStartX = p.x;
+          p.bumpCooldown = 0.25;
+          audio.playBounce(440, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
+        }
+      }
     }
 
     p.vy += playerGravity * dt;
@@ -314,22 +330,24 @@ export function updateBasketball(bball, effects, dt) {
       p.onGround = true;
     }
 
-    // Bump, shoot, OR SLAM DUNK when a player touches the ball!
+    // Bump, DRIBBLE, shoot, OR SLAM DUNK when a player touches the ball!
     for (const ball of bball.balls) {
       if (bball.draggedBall === ball || p.bumpCooldown > 0) continue;
+      if (ball.carrierId === p.id) continue;
+
       const dx = ball.x - p.x;
       const dy = ball.y - (p.y - 8);
       const dist = Math.hypot(dx, dy);
       if (dist <= ball.radius + 38) {
-        p.bumpCooldown = 0.24;
-        p.jumpAnim = 1;
-
         const targetHoop = p.id === 'red' ? rightHoop : leftHoop;
         const sideKey = p.id === 'red' ? 'left' : 'right';
-        const nearRim = !p.onGround && Math.hypot(p.x - targetHoop.rimX, p.y - targetHoop.rimY) < 115;
+        const nearRim = !p.onGround && Math.hypot(p.x - targetHoop.rimX, p.y - targetHoop.rimY) < 120;
 
         if (nearRim && ball.swishCooldown <= 0) {
           // BOOM — SLAM DUNK!
+          ball.carrierId = null;
+          p.bumpCooldown = 0.35;
+          p.jumpAnim = 1;
           ball.x = targetHoop.rimX;
           ball.y = targetHoop.rimY + 10;
           ball.vx = (p.id === 'red' ? 1 : -1) * 40;
@@ -349,7 +367,18 @@ export function updateBasketball(bball, effects, dt) {
             age: 0,
             duration: 1.1,
           });
+        } else if (p.onGround) {
+          // Pick up & DRIBBLE right in front of the player! (Even steals from rival!)
+          ball.carrierId = p.id;
+          p.bumpCooldown = 0.35;
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.shotStartX = p.x;
         } else {
+          // Airborne bump / shoot
+          ball.carrierId = null;
+          p.bumpCooldown = 0.24;
+          p.jumpAnim = 1;
           const shotDir = p.id === 'red' ? 1 : -1;
           ball.vx = p.vx * 0.55 + shotDir * (220 + Math.random() * 140);
           ball.vy = Math.min(-520, p.vy * 0.65 - 420 - Math.random() * 90);
@@ -365,7 +394,28 @@ export function updateBasketball(bball, effects, dt) {
   const gravity = 680;
   for (const ball of bball.balls) {
     if (ball.swishCooldown > 0) ball.swishCooldown -= dt;
-    if (bball.draggedBall === ball) continue;
+    if (bball.draggedBall === ball) {
+      ball.carrierId = null;
+      continue;
+    }
+
+    // Smooth dribbling animation when a player is carrying the ball!
+    if (ball.carrierId) {
+      const carrier = bball.players.find((pl) => pl.id === ball.carrierId);
+      if (carrier) {
+        ball.dribblePhase = (ball.dribblePhase || 0) + dt * 11;
+        const bounce = Math.abs(Math.sin(ball.dribblePhase));
+        const dribbleX = carrier.x + carrier.facing * 36;
+        const bottomY = floorY - ball.radius;
+        ball.x = Math.max(rect.x + ball.radius, Math.min(rect.x + rect.w - ball.radius, dribbleX));
+        ball.y = bottomY - bounce * 42;
+        ball.angle += carrier.vx * dt * 0.03;
+        ball.shotStartX = carrier.x;
+        continue;
+      } else {
+        ball.carrierId = null;
+      }
+    }
 
     const prevY = ball.y;
     ball.vy += gravity * dt;
