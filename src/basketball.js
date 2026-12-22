@@ -791,18 +791,7 @@ function drawHoop(ctx, hoop, side) {
 function refSay(ref, line) {
   ref.sayText = line;
   ref.sayTimer = 2.2;
-  if (!audio.isMuted() && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(line);
-      utter.rate = 1.12;
-      utter.pitch = 1.05;
-      utter.volume = 0.85;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Speech synthesis optional
-    }
-  }
+  // Quiet comic speech bubble only (voice muted so it doesn't spam!)
 }
 
 function drawReferee(ctx, ref, floorY) {
