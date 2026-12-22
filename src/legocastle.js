@@ -18,6 +18,8 @@ export const LEGO_PALETTE = [
   { id: 'pink', name: 'Pink', color: '#ff4fa3', top: '#ff99cc', dark: '#9e1359' },
   { id: 'throne', name: 'Throne', color: '#eab308', top: '#fef08a', dark: '#854d0e', throne: true },
   { id: 'knight', name: '+Knight', color: '#38bdf8', top: '#bae6fd', dark: '#0369a1', spawn: 'knight' },
+  { id: 'archer', name: '+Archer', color: '#10b981', top: '#6ee7b7', dark: '#064e3b', spawn: 'archer' },
+  { id: 'catapult', name: '+Pult', color: '#d97706', top: '#fde68a', dark: '#78350f', spawn: 'catapult' },
   { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
@@ -28,6 +30,7 @@ export function createLegoState() {
   const s = {
     blocks: new Map(),
     units: [],
+    projectiles: [],
     selected: 0,
     drawing: false,
     erasing: false,
@@ -41,6 +44,7 @@ export function createLegoState() {
 export function resetLego(s) {
   s.blocks.clear();
   s.units = [];
+  s.projectiles = [];
   const cols = Math.ceil(window.innerWidth / TILE);
   const rows = Math.ceil(window.innerHeight / TILE);
   s.groundRow = Math.max(10, rows - 3);
@@ -95,9 +99,10 @@ export function resetLego(s) {
   for (let i = 0; i < 12; i++) {
     s.units.push(makeUnit('knight', (mid - 3 + i * 0.75) * TILE, groundY - 22));
   }
-  // Station 4 loyal knights right ON TOP of the gray castle battlements & towers!
-  s.units.push(makeUnit('knight', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
-  s.units.push(makeUnit('knight', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  // Station loyal guards, 2 Archers, and a LEGO Catapult ON TOP of the castle!
+  s.units.push(makeUnit('archer', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('archer', (mid + 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
+  s.units.push(makeUnit('catapult', mid * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid - 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   s.units.push(makeUnit('knight', (mid + 2) * TILE + TILE * 0.5, (g - 5) * TILE - 22));
   // Ready to build! Click +Orc or +Troll on the hotbar to send the invasion when you're ready!
@@ -106,16 +111,20 @@ export function resetLego(s) {
 function makeUnit(team, x, y) {
   const isTroll = team === 'troll';
   const isOrcKing = team === 'orcking';
+  const isArcher = team === 'archer';
+  const isCatapult = team === 'catapult';
   return {
-    team: isTroll || isOrcKing ? 'orc' : team, // 'knight' | 'orc'
+    team: isTroll || isOrcKing ? 'orc' : 'knight',
     isTroll,
     isOrcKing,
+    isArcher,
+    isCatapult,
     isKing: isOrcKing,
     x,
     y,
-    hp: isOrcKing ? 280 : isTroll ? 190 : team === 'knight' ? 60 : 50,
-    maxHp: isOrcKing ? 280 : isTroll ? 190 : team === 'knight' ? 60 : 50,
-    dir: team === 'knight' ? 1 : -1,
+    hp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
+    maxHp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : 60,
+    dir: isTroll || isOrcKing || team === 'orc' ? -1 : 1,
     cd: 0,
     slash: 0,
     hop: Math.random() * Math.PI * 2,
@@ -285,7 +294,25 @@ export function updateLego(s, effects, dt) {
         }
       }
 
-      if (best > 28) {
+      if (u.isArcher || u.isCatapult) {
+        // Ranged archers & catapults stand firm and fire arcing shots at enemies!
+        if (u.cd <= 0 && best < 950) {
+          u.cd = u.isCatapult ? 1.8 : 0.75;
+          u.slash = 1;
+          const t = u.isCatapult ? 0.9 : 0.45;
+          const gx = target.x - u.x;
+          const gy = target.y - u.y;
+          if (!s.projectiles) s.projectiles = [];
+          s.projectiles.push({
+            x: u.x,
+            y: u.y - 16,
+            vx: gx / t,
+            vy: (gy - 0.5 * 520 * t * t) / t,
+            isBoulder: u.isCatapult,
+          });
+          audio.playBounce(u.isCatapult ? 220 : 620, 0, 'top');
+        }
+      } else if (best > 28) {
         u.x += u.dir * (u.team === 'knight' ? 78 : 70) * dt;
       } else if (u.cd <= 0) {
         u.cd = 0.55;
@@ -301,6 +328,32 @@ export function updateLego(s, effects, dt) {
       }
     }
     u.x = Math.max(28, Math.min(maxX, u.x));
+  }
+
+  // Update flying arrows & catapult boulders!
+  if (!s.projectiles) s.projectiles = [];
+  for (let i = s.projectiles.length - 1; i >= 0; i--) {
+    const pr = s.projectiles[i];
+    pr.vy += 520 * dt;
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    if (pr.y > s.groundRow * TILE || pr.x < -30 || pr.x > window.innerWidth + 30) {
+      if (pr.isBoulder) spawnBurst(effects, pr.x, Math.min(pr.y, s.groundRow * TILE), '#94a3b8', 12);
+      s.projectiles.splice(i, 1);
+      continue;
+    }
+    for (let j = s.units.length - 1; j >= 0; j--) {
+      const e = s.units[j];
+      if (e.team === 'knight') continue;
+      if (Math.hypot(pr.x - e.x, pr.y - e.y) < (pr.isBoulder ? 34 : 20)) {
+        e.hp -= pr.isBoulder ? 55 : 22;
+        spawnBurst(effects, pr.x, pr.y, pr.isBoulder ? '#fb923c' : '#fde047', pr.isBoulder ? 16 : 6);
+        audio.playCrack(1);
+        if (e.hp <= 0) s.units.splice(j, 1);
+        s.projectiles.splice(i, 1);
+        break;
+      }
+    }
   }
 }
 
@@ -336,9 +389,36 @@ export function renderLego(ctx, width, height, box, s, effects) {
     ctx.strokeRect(s.hover.col * TILE + 1, s.hover.row * TILE + 1, TILE - 2, TILE - 2);
   }
 
-  // LEGO minifig Knights & Orcs battling!
+  // LEGO minifig Knights, Archers, Catapults, Orcs & Trolls!
   for (const u of s.units) {
     drawLegoUnit(ctx, u);
+  }
+
+  // Flying arrows & catapult boulders!
+  if (s.projectiles) {
+    for (const pr of s.projectiles) {
+      ctx.save();
+      if (pr.isBoulder) {
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3;
+        const ang = Math.atan2(pr.vy, pr.vx);
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(8, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // Particles
@@ -389,7 +469,16 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.font = '800 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(def.spawn === 'knight' ? '🛡' : def.spawn === 'troll' ? '👾' : def.spawn === 'orcking' ? '🤴' : '👹', sx + hb.slotW * 0.5, sy + 15);
+      ctx.fillText(
+        def.spawn === 'knight' ? '🛡'
+          : def.spawn === 'archer' ? '🏹'
+          : def.spawn === 'catapult' ? '☄️'
+          : def.spawn === 'troll' ? '👾'
+          : def.spawn === 'orcking' ? '🤴'
+          : '👹',
+        sx + hb.slotW * 0.5,
+        sy + 15
+      );
     } else {
       drawLegoBrick(ctx, sx + hb.slotW * 0.5 - 11, sy + 5, 22, def);
     }
@@ -448,11 +537,37 @@ function drawLegoBrick(ctx, x, y, size, def) {
 
 function drawLegoUnit(ctx, u) {
   ctx.save();
-  const hop = Math.abs(Math.sin(u.hop)) * 3;
+  const hop = u.isCatapult ? 0 : Math.abs(Math.sin(u.hop)) * 3;
   const sc = u.isKing && !u.isOrcKing ? 2.7 : u.isTroll ? 1.85 : u.isOrcKing ? 1.6 : 1;
   const lift = u.isKing && !u.isOrcKing ? 34 : u.isTroll ? 14 : u.isOrcKing ? 10 : 0;
   ctx.translate(u.x, u.y - hop - lift);
   ctx.scale(u.dir * sc, sc);
+
+  // Wooden LEGO Catapult with launching arm!
+  if (u.isCatapult) {
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-16, 4, 32, 10);
+    ctx.strokeRect(-16, 4, 32, 10);
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(-10, 15, 5, 0, Math.PI * 2);
+    ctx.arc(10, 15, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(-4, 4);
+    ctx.rotate(u.slash > 0.2 ? 0.45 : -0.65);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-2, -22, 5, 24);
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(0, -23, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
 
   if (u.slash > 0.1) {
     ctx.strokeStyle = u.team === 'knight' ? '#fef08a' : '#86efac';
