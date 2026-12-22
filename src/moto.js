@@ -101,8 +101,12 @@ export function resizeMoto(s, box) {
   for (const st of s.stars) st.y += dy;
 }
 
-export function setupMotoInput() {
-  // Keyboard controlled directly from state.moto.keys in src/main.js
+export function setupMotoInput(canvas, state) {
+  canvas.addEventListener('pointerdown', () => {
+    if (state.mode !== 'moto' || !state.moto) return;
+    audio.unlock();
+    canvas.focus?.();
+  });
 }
 
 function groundHeightAt(s, x) {
@@ -135,10 +139,11 @@ export function updateMoto(s, effects, dt) {
   const up = keys.has('arrowup') || keys.has('w');
   const boost = keys.has('shift') || keys.has('e');
 
+  // Snappy arcade acceleration so even a tap launches the bike!
   if (right) {
-    b.vx += (boost ? 760 : 520) * dt;
+    b.vx += (boost ? 920 : 680) * dt;
   } else if (left) {
-    b.vx -= 440 * dt;
+    b.vx -= 520 * dt;
   } else if (b.grounded) {
     b.vx *= Math.pow(0.972, dt * 60);
   }
