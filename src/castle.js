@@ -48,10 +48,11 @@ export function resetCastle(castle) {
 
   // Two brave hero knights on warhorses + THE MASSIVE TITAN PALADIN + royal cavalry army!
   castle.soldiers = [
-    { id: 'titan', hero: true, titan: true, mounted: false, x: 380, y: h * 0.5, vx: 0, vy: 0, color: '#fde047', slash: 0, cd: 0, hp: 9999 },
+    { id: 'titan', hero: true, titan: true, charging: true, mounted: false, x: 320, y: h * 0.5, vx: 0, vy: 0, color: '#fde047', slash: 0, cd: 0, hp: 9999 },
     { id: 'hero1', hero: true, mounted: true, ctrl: 'arrows', x: 310, y: h * 0.40, vx: 0, vy: 0, color: '#38bdf8', slash: 0, cd: 0, hp: 999 },
     { id: 'hero2', hero: true, mounted: true, ctrl: 'wasd', x: 310, y: h * 0.60, vx: 0, vy: 0, color: '#fbbf24', slash: 0, cd: 0, hp: 999 },
   ];
+  castle.enemyArrows = [];
 
   // Line up 3 crisp columns of soldiers & horses defending the castle gate!
   const rows = 14;
@@ -95,6 +96,8 @@ export function resetCastle(castle) {
   spawnOrc(castle, w - 100, 'troll');
   spawnOrc(castle, w - 160, 'black');
   spawnOrc(castle, w - 20, 'demon');
+  spawnOrc(castle, w - 60, 'arrowdemon');
+  spawnOrc(castle, w - 120, 'arrowdemon');
 }
 
 export function resizeCastle(castle) {
@@ -106,8 +109,9 @@ function spawnOrc(castle, startX = null, forceType = null) {
   const x = startX ?? (w + 18 + Math.random() * 50);
   const y = 78 + Math.random() * Math.max(120, h - 156);
   const roll = Math.random();
-  const kind = forceType || (roll < 0.05 ? 'demon' : roll < 0.50 ? 'troll' : roll < 0.75 ? 'black' : roll < 0.85 ? 'boss' : 'orc');
+  const kind = forceType || (roll < 0.05 ? 'demon' : roll < 0.22 ? 'arrowdemon' : roll < 0.56 ? 'troll' : roll < 0.80 ? 'black' : 'orc');
   const isDemon = kind === 'demon';
+  const isArrowDemon = kind === 'arrowdemon';
   const isTroll = kind === 'troll';
   const isBlack = kind === 'black';
   const isBoss = kind === 'boss';
@@ -116,16 +120,18 @@ function spawnOrc(castle, startX = null, forceType = null) {
     y: isDemon ? h * 0.5 : y,
     vx: 0,
     vy: 0,
-    hp: isDemon ? 2500 : isTroll ? 130 + castle.wave * 20 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    maxHp: isDemon ? 2500 : isTroll ? 130 + castle.wave * 20 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
-    speed: isDemon ? 22 : isTroll ? 38 : isBlack ? 82 + Math.random() * 20 : isBoss ? 48 : 68 + Math.random() * 28 + Math.min(30, castle.wave * 4),
-    size: isDemon ? 3.8 : isTroll ? 2.2 : isBlack ? 1.25 : isBoss ? 1.48 : 1.0,
+    hp: isDemon ? 2500 : isArrowDemon ? 36 + castle.wave * 6 : isTroll ? 130 + castle.wave * 20 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    maxHp: isDemon ? 2500 : isArrowDemon ? 36 + castle.wave * 6 : isTroll ? 130 + castle.wave * 20 : isBlack ? 42 + castle.wave * 8 : isBoss ? 55 + castle.wave * 10 : 20 + castle.wave * 4,
+    speed: isDemon ? 22 : isArrowDemon ? 50 : isTroll ? 38 : isBlack ? 82 + Math.random() * 20 : isBoss ? 48 : 68 + Math.random() * 28 + Math.min(30, castle.wave * 4),
+    size: isDemon ? 3.8 : isArrowDemon ? 1.15 : isTroll ? 2.2 : isBlack ? 1.25 : isBoss ? 1.48 : 1.0,
     wobble: Math.random() * Math.PI * 2,
     hitCd: 0,
+    shootCd: 1.0 + Math.random() * 1.2,
     isBoss,
     isTroll,
     isBlack,
     isDemon,
+    isArrowDemon,
   });
 }
 
@@ -325,18 +331,10 @@ export function updateCastle(castle, effects, dt) {
     }
   }
 
-  // Every 3.5s, send a coordinated squad of EXACTLY 10 golden knights charging out!
-  castle.chargeTimer = (castle.chargeTimer ?? 2.5) - dt;
-  if (castle.chargeTimer <= 0 && castle.orcs.length > 0) {
-    castle.chargeTimer = 3.5;
-    let sent = 0;
-    for (let i = castle.soldiers.length - 1; i >= 0 && sent < 10; i--) {
-      const unit = castle.soldiers[i];
-      if (!unit.hero && !unit.charging) {
-        unit.charging = true;
-        sent++;
-      }
-    }
+  // ALL-OUT GOLDEN ARMY CHARGE! Every knight charges straight at the horde!
+  for (let i = 0; i < castle.soldiers.length; i++) {
+    const unit = castle.soldiers[i];
+    if (!unit.ctrl) unit.charging = true;
   }
 
   // Update defending soldiers & 2 controllable Hero Knights
@@ -416,10 +414,10 @@ export function updateCastle(castle, effects, dt) {
     o.wobble += dt * 7;
     if (o.hitCd > 0) o.hitCd -= dt;
 
-    if (o.x > gateX + 16) {
+    if (o.x > (o.isArrowDemon ? Math.min(w - 90, 560) : gateX + 16)) {
       o.x -= o.speed * dt;
       o.y += Math.sin(o.wobble) * 18 * dt;
-    } else if (o.hitCd <= 0) {
+    } else if (!o.isArrowDemon && o.hitCd <= 0) {
       // Attack the castle wall!
       o.hitCd = 0.85;
       const dmg = o.isBoss ? 8 : 4;
@@ -431,6 +429,50 @@ export function updateCastle(castle, effects, dt) {
         castle.gameOver = true;
         spawnExplosion(effects, gateX, h * 0.5, '#ef4444');
         audio.playOut();
+      }
+    }
+
+    // Arrow Demons fire glowing red fire-arrows at your golden knights!
+    if (o.isArrowDemon && castle.soldiers.length > 0) {
+      o.shootCd = (o.shootCd ?? 1.5) - dt;
+      if (o.shootCd <= 0) {
+        o.shootCd = 1.65 + Math.random() * 0.7;
+        const target = castle.soldiers[Math.floor(Math.random() * castle.soldiers.length)];
+        const dx = target.x - o.x;
+        const dy = target.y - o.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (!castle.enemyArrows) castle.enemyArrows = [];
+        castle.enemyArrows.push({
+          x: o.x - 10,
+          y: o.y,
+          vx: (dx / d) * 440,
+          vy: (dy / d) * 440,
+          angle: Math.atan2(dy, dx),
+        });
+      }
+    }
+  }
+
+  // Update incoming Demon fire-arrows!
+  if (castle.enemyArrows) {
+    for (let i = castle.enemyArrows.length - 1; i >= 0; i--) {
+      const a = castle.enemyArrows[i];
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      if (a.x < -30 || a.x > w + 30 || a.y < -30 || a.y > h + 30) {
+        castle.enemyArrows.splice(i, 1);
+        continue;
+      }
+      for (let j = castle.soldiers.length - 1; j >= 0; j--) {
+        const s = castle.soldiers[j];
+        if (s.hero) continue;
+        if (Math.hypot(a.x - s.x, a.y - s.y) < 18) {
+          s.hp -= 20;
+          spawnBurst(effects, a.x, a.y, '#ef4444', 6);
+          castle.enemyArrows.splice(i, 1);
+          if (s.hp <= 0) castle.soldiers.splice(j, 1);
+          break;
+        }
       }
     }
   }
@@ -467,7 +509,7 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
     }
   }
 
-  // 3. Flying arrows
+  // 3. Flying arrows (golden knight arrows + crimson demon fire-arrows!)
   ctx.save();
   ctx.strokeStyle = '#fef08a';
   ctx.lineWidth = 3;
@@ -481,6 +523,20 @@ export function renderCastle(ctx, width, height, box, castle, effects) {
     ctx.lineTo(8, 0);
     ctx.stroke();
     ctx.restore();
+  }
+  if (castle.enemyArrows) {
+    ctx.strokeStyle = '#ff4d4d';
+    ctx.lineWidth = 3.2;
+    for (const a of castle.enemyArrows) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.angle);
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(8, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.restore();
 
@@ -813,15 +869,24 @@ function drawOrc(ctx, o) {
   ctx.fill();
   ctx.stroke();
 
-  // Fiery curved Demon Troll horns!
-  if (o.isDemon) {
-    ctx.strokeStyle = '#fb923c';
-    ctx.lineWidth = 3;
+  // Fiery curved Demon Troll or Arrow Demon horns!
+  if (o.isDemon || o.isArrowDemon) {
+    ctx.strokeStyle = o.isArrowDemon ? '#f87171' : '#fb923c';
+    ctx.lineWidth = o.isArrowDemon ? 2.2 : 3;
     ctx.beginPath();
     ctx.moveTo(-7, -18);
     ctx.quadraticCurveTo(-15, -28, -8, -32);
     ctx.moveTo(7, -18);
     ctx.quadraticCurveTo(15, -28, 8, -32);
+    ctx.stroke();
+  }
+
+  // Crimson demon bow for Arrow Demons!
+  if (o.isArrowDemon) {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(-12, 0, 12, Math.PI * 0.65, Math.PI * 1.35);
     ctx.stroke();
   }
 
