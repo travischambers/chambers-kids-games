@@ -318,9 +318,9 @@ export function updateBasketball(bball, effects, dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    p.x = Math.max(rect.x + 24, Math.min(rect.x + rect.w - 24, p.x));
-    if (p.y >= floorY - 38) {
-      p.y = floorY - 38;
+    p.x = Math.max(rect.x + 34, Math.min(rect.x + rect.w - 34, p.x));
+    if (p.y >= floorY - 55) {
+      p.y = floorY - 55;
       p.vy = 0;
       p.onGround = true;
     }
@@ -329,9 +329,9 @@ export function updateBasketball(bball, effects, dt) {
     for (const ball of bball.balls) {
       if (bball.draggedBall === ball || p.bumpCooldown > 0) continue;
       const dx = ball.x - p.x;
-      const dy = ball.y - (p.y - 6);
+      const dy = ball.y - (p.y - 8);
       const dist = Math.hypot(dx, dy);
-      if (dist <= ball.radius + 25) {
+      if (dist <= ball.radius + 36) {
         p.bumpCooldown = 0.24;
         p.jumpAnim = 0.9;
         const shotDir = p.id === 'red' ? 1 : -1;
@@ -635,6 +635,7 @@ function drawHoop(ctx, hoop, side) {
 function drawPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
+  ctx.scale(1.45, 1.45);
 
   // Subtle white triangle arrow over the human-controlled #1 player on each team
   if (p.isHuman) {
