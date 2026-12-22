@@ -339,10 +339,11 @@ export function updateCastle(castle, effects, dt) {
       if (keys.has('w')) ty -= 1;
       if (keys.has('s')) ty += 1;
     } else if (castle.orcs.length > 0) {
-      // Autonomous knight charges closest orc!
+      // Hold the line right next to the castle towers! Don't run way out!
       let nearest = null;
       let best = Infinity;
       for (const o of castle.orcs) {
+        if (o.x > 360) continue; // Only engage enemies close to the castle!
         const d = Math.hypot(o.x - s.x, o.y - s.y);
         if (d < best) {
           best = d;
@@ -352,6 +353,9 @@ export function updateCastle(castle, effects, dt) {
       if (nearest && best > 26) {
         tx = nearest.x - s.x;
         ty = nearest.y - s.y;
+      } else if (s.x > 290) {
+        // March back to the castle defensive line!
+        tx = 220 - s.x;
       }
     }
 
