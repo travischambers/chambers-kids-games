@@ -507,14 +507,39 @@ function drawKnight(ctx, s) {
     ctx.stroke();
   }
 
-  // Shield & sword
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(10, -14, 4, 16);
+  // Big gleaming broadsword!
+  ctx.save();
+  ctx.translate(12, -4);
+  ctx.rotate(s.slash > 0.1 ? 0.55 : -0.25);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(-2, -20, 4.5, 20);
+  ctx.strokeRect(-2, -20, 4.5, 20);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(-6, -2, 12.5, 3.5);
+  ctx.restore();
+
+  // Knight torso
   ctx.fillStyle = s.color;
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(-10, -8, 20, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Bold crest shield on left arm!
+  ctx.fillStyle = '#1e3a8a';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-17, -6);
+  ctx.lineTo(-5, -6);
+  ctx.lineTo(-5, 6);
+  ctx.lineTo(-11, 13);
+  ctx.lineTo(-17, 6);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
