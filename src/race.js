@@ -72,10 +72,10 @@ export function resetRace(race, box) {
     },
     {
       id: 1,
-      name: 'Blue',
-      color: '#00c2ff',
-      accent: '#b8f0ff',
-      dark: '#005b8f',
+      name: 'Bubblegum',
+      color: '#f472b6',
+      accent: '#fce7f3',
+      dark: '#9d174d',
       x: finishX - 28,
       y: midY + laneOffset,
       angle: 0,
@@ -309,10 +309,10 @@ export function renderRace(ctx, width, height, box, race, effects) {
   ctx.setLineDash([]);
   ctx.restore();
 
-  // 4. Dashed racing lane center line
+  // 4. Dashed pink racing lane center line
   const midOff = laneWidth * 0.5;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 230, 130, 0.55)';
+  ctx.strokeStyle = 'rgba(255, 165, 215, 0.72)';
   ctx.lineWidth = 3;
   ctx.setLineDash([18, 18]);
   ctx.beginPath();
@@ -327,17 +327,17 @@ export function renderRace(ctx, width, height, box, race, effects) {
   ctx.setLineDash([]);
   ctx.restore();
 
-  // 5. Inner grass island with crisp curb
+  // 5. Inner pink grass island with crisp pink curb
   ctx.save();
-  ctx.fillStyle = '#113032';
+  ctx.fillStyle = '#4a1240';
   ctx.beginPath();
   ctx.roundRect(inner.x, inner.y, inner.w, inner.h, inner.r);
   ctx.fill();
 
-  ctx.strokeStyle = '#f8fafc';
+  ctx.strokeStyle = '#fce7f3';
   ctx.lineWidth = 5;
   ctx.stroke();
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = '#ff4fa3';
   ctx.lineWidth = 5;
   ctx.setLineDash([16, 16]);
   ctx.stroke();
@@ -361,10 +361,10 @@ export function renderRace(ctx, width, height, box, race, effects) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
-  ctx.fillStyle = '#ff7ac0';
-  ctx.fillText(`PINK: LAP ${race.cars[0].laps}`, inner.cx - 88, inner.cy - 10);
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillText(`BLUE: LAP ${race.cars[1].laps}`, inner.cx + 88, inner.cy - 10);
+  ctx.fillStyle = '#ff4fa3';
+  ctx.fillText(`PINK 1: LAP ${race.cars[0].laps}`, inner.cx - 98, inner.cy - 10);
+  ctx.fillStyle = '#f9a8d4';
+  ctx.fillText(`PINK 2: LAP ${race.cars[1].laps}`, inner.cx + 98, inner.cy - 10);
 
   ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillStyle = 'rgba(220, 238, 255, 0.65)';
