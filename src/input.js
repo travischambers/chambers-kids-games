@@ -1,6 +1,7 @@
 import Matter from 'matter-js';
 import { CONFIG } from './config.js';
 import { audio } from './audio.js';
+import { spawnBurst } from './effects.js';
 
 /**
  * Mouse, touch, and trackpad drag-and-throw interaction using Pointer Events.
@@ -10,7 +11,78 @@ export function setupInput(canvas, state) {
   let grabbedEntity = null;
   let grabOffsetX = 0;
   let grabOffsetY = 0;
+  let lastShockwaveMs = 0;
   const samples = [];
+
+  function triggerShockwave(x, y) {
+    const nowMs = performance.now();
+    if (nowMs - lastShockwaveMs < 140) return;
+    lastShockwaveMs = nowMs;
+
+    const box = state.box;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+
+    const blastRadius = 210;
+    const tickScale = CONFIG.physics.fixedDt / 1000;
+
+    // Visual expanding shockwave rings + subtle sparkle
+    state.effects.pulses.push({
+      x,
+      y,
+      age: 0,
+      duration: 0.36,
+      maxRadius: blastRadius,
+      intensity: 1.3,
+      color: '#7dd3fc',
+    });
+    state.effects.pulses.push({
+      x,
+      y,
+      age: -0.04,
+      duration: 0.3,
+      maxRadius: blastRadius * 0.65,
+      intensity: 1.0,
+      color: '#ffffff',
+    });
+    spawnBurst(state.effects, x, y, '#7dd3fc', 10);
+    audio.playShockwave();
+
+    // Push every nearby ball radially outward away from the tap!
+    for (let i = 0; i < state.entities.length; i++) {
+      const entity = state.entities[i];
+      if (entity.type !== 'ball' || entity.isGrabbed) continue;
+      const pos = entity.body.position;
+      const dx = pos.x - x;
+      const dy = pos.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > blastRadius) continue;
+
+      const falloff = 1 - dist / blastRadius;
+      const nx = dist > 0.001 ? dx / dist : (Math.random() - 0.5);
+      const ny = dist > 0.001 ? dy / dist : (Math.random() - 0.5);
+      const speed = Math.max(
+        CONFIG.physics.minSpeed,
+        Math.min(CONFIG.physics.maxSpeed, (entity.targetSpeed || CONFIG.ball.initialSpeed) + 120 * falloff)
+      );
+
+      // Blend outward blast direction strongly so players can aim deflections cleanly
+      const curVx = entity.body.velocity.x / tickScale;
+      const curVy = entity.body.velocity.y / tickScale;
+      const kick = 520 * (0.45 + 0.55 * falloff);
+      let nvx = curVx * 0.4 + nx * kick;
+      let nvy = curVy * 0.4 + ny * kick;
+      const nSpeed = Math.hypot(nvx, nvy) || 1;
+      nvx = (nvx / nSpeed) * speed;
+      nvy = (nvy / nSpeed) * speed;
+
+      entity.targetSpeed = speed;
+      Matter.Body.setVelocity(entity.body, {
+        x: nvx * tickScale,
+        y: nvy * tickScale,
+      });
+      entity.pulseScale = 0.75;
+    }
+  }
 
   function getPointerPos(event) {
     const rect = canvas.getBoundingClientRect();
@@ -73,7 +145,10 @@ export function setupInput(canvas, state) {
     if (activePointerId !== null) return;
     const pt = getPointerPos(event);
     const entity = findEntityAt(pt.x, pt.y);
-    if (!entity) return;
+    if (!entity) {
+      triggerShockwave(pt.x, pt.y);
+      return;
+    }
 
     event.preventDefault();
     activePointerId = event.pointerId;

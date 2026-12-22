@@ -158,6 +158,29 @@ class AudioEngine {
   }
 
   /**
+   * Tactile sci-fi shockwave whoosh/thump when the player taps to deflect balls.
+   */
+  playShockwave() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+
+    osc.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
+
+  /**
    * Bright shimmering deflection ping when a shield ball blocks a hit.
    */
   playShieldBlock() {
