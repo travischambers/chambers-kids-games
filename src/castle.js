@@ -818,10 +818,18 @@ function drawKnight(ctx, s) {
 
   if (s.hero) {
     ctx.strokeStyle = s.color;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(0, s.mounted ? 4 : 0, s.mounted ? 24 : 19, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (s.ctrl) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(s.ctrl === 'wasd' ? 'WASD' : 'ARROWS', 0, -28);
+    }
   }
 
   if (s.mounted) {
