@@ -489,48 +489,91 @@ export function renderFootball(ctx, width, height, box, fb, effects) {
 function drawFootballPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.scale(1.85, 1.85);
+  ctx.scale(1.15, 1.15);
 
-  // Bright unmistakable glowing ring + label on the two human captains!
+  // Bright glowing ring + label on the two human captains!
   if (p.isHuman) {
     ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.arc(0, 0, p.radius + 6, 0, Math.PI * 2);
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = '#fef08a';
-    ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.font = '800 9px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(p.team === 'red' ? 'WASD' : 'ARROWS', 0, -p.radius - 8);
+    ctx.fillText(p.team === 'red' ? 'WASD' : 'ARROWS', 0, -22);
   }
 
-  // Shoulder pads
+  // Legs
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4, 9);
+  ctx.lineTo(-6, 18);
+  ctx.moveTo(4, 9);
+  ctx.lineTo(6, 18);
+  ctx.stroke();
+
+  // Cleats
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.ellipse(-6, 19, 4, 2.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(6, 19, 4, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arms
+  ctx.strokeStyle = '#f5c6a5';
+  ctx.lineWidth = 3.8;
+  ctx.beginPath();
+  ctx.moveTo(-9, -2);
+  ctx.lineTo(-13, 6);
+  ctx.moveTo(9, -2);
+  ctx.lineTo(13, 6);
+  ctx.stroke();
+
+  // Football jersey torso
   ctx.fillStyle = p.color;
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect(-10, -8, 20, 16, 6);
+  ctx.roundRect(-9, -6, 18, 17, 5);
   ctx.fill();
   ctx.stroke();
 
-  // Helmet
-  ctx.fillStyle = '#f8fafc';
+  // Jersey number
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 9px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(p.num), 0, 3);
+
+  // Face
+  ctx.fillStyle = '#f5c6a5';
   ctx.beginPath();
-  ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
+  ctx.arc(0, -12, 7.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = p.dark;
-  ctx.lineWidth = 1.6;
+
+  // Helmet dome
+  ctx.fillStyle = p.color;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, -13, 8, Math.PI * 0.9, Math.PI * 2.1);
+  ctx.closePath();
+  ctx.fill();
   ctx.stroke();
 
-  // Facemask stripe
-  ctx.strokeStyle = '#334155';
+  // Facemask bar
+  ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(p.facing * 5.5, -3);
-  ctx.lineTo(p.facing * 8, 0);
-  ctx.lineTo(p.facing * 5.5, 3);
+  ctx.moveTo(p.facing * 2, -10);
+  ctx.lineTo(p.facing * 8, -10);
+  ctx.moveTo(p.facing * 2, -7.5);
+  ctx.lineTo(p.facing * 7.5, -7.5);
   ctx.stroke();
 
   ctx.restore();
