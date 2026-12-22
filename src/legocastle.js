@@ -26,6 +26,7 @@ export const LEGO_PALETTE = [
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
   { id: 'trap', name: 'Trap', color: '#64748b', top: '#fde047', dark: '#1e293b', trap: true },
   { id: 'jail', name: 'Jail', color: '#475569', top: '#94a3b8', dark: '#0f172a', jail: true },
+  { id: 'key', name: 'Key', color: '#eab308', top: '#fef08a', dark: '#854d0e', key: true },
   { id: 'erase', name: 'Break', color: '#1e293b', top: '#f87171', dark: '#0f172a', erase: true },
 ];
 
@@ -138,7 +139,7 @@ export function resizeLego(s) {
 }
 
 function getHotbarRect(width, height) {
-  const slotW = 52;
+  const slotW = 48;
   const gap = 4;
   const totalW = LEGO_PALETTE.length * slotW + (LEGO_PALETTE.length - 1) * gap + 18;
   return {
@@ -162,6 +163,49 @@ export function setupLegoInput(canvas, state) {
     const col = Math.floor(pt.x / TILE);
     const row = Math.floor(pt.y / TILE);
     const key = `${col},${row}`;
+
+    if (tool.key && !forceErase) {
+      // Golden Prison Key unlocks any Jail cell or dropped Trap cage!
+      let unlocked = false;
+      if (s.jails) {
+        for (let ji = s.jails.length - 1; ji >= 0; ji--) {
+          const j = s.jails[ji];
+          if (pt.x >= j.x - 12 && pt.x <= j.x + j.w + 12 && pt.y >= j.y - 12 && pt.y <= j.y + j.h + 12) {
+            s.jails.splice(ji, 1);
+            for (const u of s.units) {
+              if (u.trapped && u.x >= j.x - 18 && u.x <= j.x + j.w + 18 && u.y >= j.y - 26 && u.y <= j.y + j.h + 26) {
+                u.trapped = false;
+              }
+            }
+            spawnBurst(state.effects, j.x + j.w * 0.5, j.y + j.h * 0.5, '#fde047', 18);
+            audio.playWinner();
+            unlocked = true;
+            break;
+          }
+        }
+      }
+      if (!unlocked && s.traps) {
+        const gy = s.groundRow * TILE;
+        for (let ti = s.traps.length - 1; ti >= 0; ti--) {
+          const tr = s.traps[ti];
+          if (Math.abs(pt.x - tr.x) < 42 && pt.y >= tr.cageY - 12 && pt.y <= gy + 16) {
+            s.traps.splice(ti, 1);
+            for (const u of s.units) {
+              if (u.trapped && Math.abs(u.x - tr.x) < 42) u.trapped = false;
+            }
+            spawnBurst(state.effects, tr.x, gy - 28, '#fde047', 18);
+            audio.playWinner();
+            unlocked = true;
+            break;
+          }
+        }
+      }
+      if (!unlocked) {
+        spawnBurst(state.effects, pt.x, pt.y, '#fef08a', 6);
+        audio.playBounce(760, 0, 'top');
+      }
+      return;
+    }
 
     if (tool.jail && !forceErase) {
       if (!s.jails) s.jails = [];
@@ -268,7 +312,7 @@ export function setupLegoInput(canvas, state) {
     }
 
     e.preventDefault();
-    s.drawing = !LEGO_PALETTE[s.selected].spawn && !LEGO_PALETTE[s.selected].jail && !LEGO_PALETTE[s.selected].trap;
+    s.drawing = !LEGO_PALETTE[s.selected].spawn && !LEGO_PALETTE[s.selected].jail && !LEGO_PALETTE[s.selected].trap && !LEGO_PALETTE[s.selected].key;
     s.erasing = e.button === 2;
     applyAt(s, pt, s.erasing);
   }
@@ -701,6 +745,11 @@ export function renderLego(ctx, width, height, box, s, effects) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('👑', sx + hb.slotW * 0.5, sy + 15);
+    } else if (def.key) {
+      ctx.font = '800 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔑', sx + hb.slotW * 0.5, sy + 15);
     } else if (def.jail) {
       ctx.font = '800 17px sans-serif';
       ctx.textAlign = 'center';
