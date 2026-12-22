@@ -79,3 +79,4 @@
 | 75 | `Castle-Smashing Trolls (On-Command Invasion)` | Send orcs when done building + orc/troll that breaks our castle | Held back the invasion until you click **+Orc** or **+Troll** on the hotbar, and gave purple Trolls the power to SMASH right through your LEGO castle bricks with flying crumbs! |
 | 76 | `Throne Block & Orc King` | Add a placeable Throne block + a King for the orcs | Added a placeable golden **Throne** block and a crowned giant **+OrcKing** spawner right onto the LEGO Castle hotbar! |
 | 77 | `4-Block-Tall Giant King` | Make the King the size of 4 blocks | Scaled up the crowned LEGO King to stand a mighty 4 blocks tall inside his castle! |
+| 78 | `Giant Throne & Strictly Gray Castle` | Make the throne bigger + only gray castle | Enlarged the golden royal throne to a towering centerpiece with a gray royal cushion and kept the LEGO castle strictly gray & stone! |

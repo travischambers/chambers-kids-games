@@ -81,12 +81,13 @@ export function resetLego(s) {
 
   // Starter Good LEGO Knights + Royal King on his throne + Green LEGO Orcs & 2 Trolls!
   const groundY = g * TILE;
-  // Build the gleaming Golden Royal Throne right inside the castle courtyard!
-  s.blocks.set(`${mid},${g - 1}`, 'gold');
-  s.blocks.set(`${mid},${g - 2}`, 'gold');
-  s.blocks.set(`${mid - 1},${g - 1}`, 'gold');
-  s.blocks.set(`${mid + 1},${g - 1}`, 'gold');
-  s.blocks.set(`${mid},${g - 3}`, 'pink'); // royal velvet cushion accent!
+  // Build a BIG 4-block-tall strictly gray/gold Royal Throne inside the castle!
+  for (let r = g - 4; r <= g - 1; r++) {
+    s.blocks.set(`${mid},${r}`, 'gold');
+  }
+  s.blocks.set(`${mid - 1},${g - 1}`, 'darkgray');
+  s.blocks.set(`${mid + 1},${g - 1}`, 'darkgray');
+  s.blocks.set(`${mid},${g - 2}`, 'throne');
 
   // Crowned King Knight standing proud at his throne!
   s.units.push({ ...makeUnit('knight', mid * TILE + TILE * 0.5, groundY - 22), isKing: true, hp: 220, maxHp: 220 });
@@ -390,18 +391,22 @@ export function renderLego(ctx, width, height, box, s, effects) {
 function drawLegoBrick(ctx, x, y, size, def) {
   ctx.save();
   if (def.throne) {
-    // Gleaming placeable Golden Royal Throne!
+    // BIG gleaming Royal Throne (gray & gold, 2x wider & taller!)
+    const tx = x - size * 0.5;
+    const ty = y - size * 1.1;
+    const tw = size * 2;
+    const th = size * 2.1;
     ctx.fillStyle = '#eab308';
     ctx.strokeStyle = '#854d0e';
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(x + size * 0.16, y + size * 0.08, size * 0.68, size * 0.88);
-    ctx.strokeRect(x + size * 0.16, y + size * 0.08, size * 0.68, size * 0.88);
-    ctx.fillStyle = '#ec4899'; // royal cushion
-    ctx.fillRect(x + size * 0.24, y + size * 0.52, size * 0.52, size * 0.24);
+    ctx.lineWidth = 2;
+    ctx.fillRect(tx, ty, tw, th);
+    ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = '#475569'; // gray royal cushion
+    ctx.fillRect(tx + tw * 0.14, ty + th * 0.52, tw * 0.72, th * 0.28);
     ctx.fillStyle = '#fef08a';
-    ctx.fillRect(x + size * 0.22, y + size * 0.04, size * 0.14, size * 0.12);
-    ctx.fillRect(x + size * 0.43, y, size * 0.14, size * 0.16);
-    ctx.fillRect(x + size * 0.64, y + size * 0.04, size * 0.14, size * 0.12);
+    ctx.fillRect(tx + tw * 0.12, ty - 6, tw * 0.16, 10);
+    ctx.fillRect(tx + tw * 0.42, ty - 10, tw * 0.16, 14);
+    ctx.fillRect(tx + tw * 0.72, ty - 6, tw * 0.16, 10);
     ctx.restore();
     return;
   }
