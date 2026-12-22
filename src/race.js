@@ -58,13 +58,13 @@ export function resetRace(race, box) {
   race.cars = [
     {
       id: 0,
-      name: 'Red',
-      color: '#ff3b5c',
-      accent: '#ffb3c1',
-      dark: '#8f0d2b',
+      name: 'Pink',
+      color: '#ff4fa3',
+      accent: '#ffc4e1',
+      dark: '#9e1359',
       x: finishX - 28,
       y: midY - laneOffset,
-      angle: 0, // facing right along bottom straight
+      angle: 0,
       speed: 0,
       w: 44,
       h: 24,
@@ -262,19 +262,19 @@ export function updateRace(race, effects, dt) {
 export function renderRace(ctx, width, height, box, race, effects) {
   const { outer, inner, laneWidth, finishX, finishY1, finishY2 } = race.track;
 
-  // 1. Deep navy background
+  // 1. Deep royal plum-navy backdrop for the PINK RACE CAR TRACK!
   const bg = ctx.createRadialGradient(box.cx, box.cy, 80, box.cx, box.cy, Math.max(width, height) * 0.8);
-  bg.addColorStop(0, '#0d1b34');
-  bg.addColorStop(1, '#060c18');
+  bg.addColorStop(0, '#2a0e36');
+  bg.addColorStop(1, '#12071a');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
   // 2. Flat enclosed box frame
   ctx.save();
-  ctx.fillStyle = '#0f292b'; // Subtle dark science-museum turf backdrop inside box
+  ctx.fillStyle = '#3b0d33';
   ctx.fillRect(box.x, box.y, box.width, box.height);
 
-  // Subtle turf grid
+  // Subtle pink turf grid
   ctx.beginPath();
   for (let x = box.left + 32; x < box.right; x += 32) {
     ctx.moveTo(x, box.top);
@@ -284,22 +284,22 @@ export function renderRace(ctx, width, height, box, race, effects) {
     ctx.moveTo(box.left, y);
     ctx.lineTo(box.right, y);
   }
-  ctx.strokeStyle = 'rgba(110, 231, 183, 0.06)';
+  ctx.strokeStyle = 'rgba(255, 130, 195, 0.08)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // 3. Outer glowing track border & dark asphalt surface
+  // 3. Outer glowing pink track border & dark asphalt surface
   ctx.save();
-  ctx.shadowColor = 'rgba(90, 175, 255, 0.35)';
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = '#20293a';
+  ctx.shadowColor = 'rgba(255, 79, 163, 0.55)';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#26182c';
   ctx.beginPath();
   ctx.roundRect(outer.x, outer.y, outer.w, outer.h, outer.r);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // Red & white racing curb ring
-  ctx.strokeStyle = '#ff4d6d';
+  // Hot pink & white racing curb ring
+  ctx.strokeStyle = '#ff4fa3';
   ctx.lineWidth = 8;
   ctx.stroke();
   ctx.strokeStyle = '#f8fafc';
@@ -361,8 +361,8 @@ export function renderRace(ctx, width, height, box, race, effects) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
-  ctx.fillStyle = '#ff6b81';
-  ctx.fillText(`RED: LAP ${race.cars[0].laps}`, inner.cx - 88, inner.cy - 10);
+  ctx.fillStyle = '#ff7ac0';
+  ctx.fillText(`PINK: LAP ${race.cars[0].laps}`, inner.cx - 88, inner.cy - 10);
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`BLUE: LAP ${race.cars[1].laps}`, inner.cx + 88, inner.cy - 10);
 
