@@ -78,7 +78,7 @@ function buildTeam(field, team) {
       vx: 0,
       vy: 0,
       facing: dir,
-      radius: 10,
+      radius: 16,
       speed: c.isHuman ? 285 : c.role === 'wr' ? 190 : c.role === 'rb' ? 180 : 145,
       homeX: playX + relX * playW,
       homeY: rect.y + c.yr * rect.h,
@@ -99,14 +99,15 @@ export function resetFootball(fb, box, resetScores = false) {
     ...buildTeam(fb.field, 'blue'),
   ];
 
+  const redQB = fb.players.find((p) => p.team === 'red' && p.isHuman) || fb.players[0];
   fb.ball = {
-    x: rect.cx,
-    y: rect.cy,
+    x: redQB ? redQB.x + 14 : rect.cx,
+    y: redQB ? redQB.y : rect.cy,
     vx: 0,
     vy: 0,
     angle: 0,
-    carrier: null,
-    pickupCooldown: 0,
+    carrier: redQB || null,
+    pickupCooldown: 0.35,
   };
   fb.draggedBall = false;
   fb.samples = [];
@@ -486,7 +487,7 @@ export function renderFootball(ctx, width, height, box, fb, effects) {
 function drawFootballPlayer(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.scale(0.78, 0.78);
+  ctx.scale(1.85, 1.85);
 
   // Bright unmistakable glowing ring + label on the two human captains!
   if (p.isHuman) {
