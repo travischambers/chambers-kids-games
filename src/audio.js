@@ -158,6 +158,29 @@ class AudioEngine {
   }
 
   /**
+   * Bright shimmering deflection ping when a shield ball blocks a hit.
+   */
+  playShieldBlock() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  /**
    * Big satisfying explosion boom when a name gets hit!
    */
   playOut() {

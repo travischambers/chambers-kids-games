@@ -329,6 +329,37 @@ function drawNameplates(ctx, box, nameplates, winner, nowSec) {
     }
 
     ctx.restore();
+
+    // Archie's orbiting protective shield balls!
+    if (np.shields && np.shields.length > 0 && !isWinner) {
+      for (let s = 0; s < np.shields.length; s++) {
+        const sh = np.shields[s];
+        if (!sh.active) continue;
+        ctx.save();
+        ctx.translate(sh.x, sh.y);
+
+        // Soft glowing energy halo
+        const sg = ctx.createRadialGradient(0, 0, 2, 0, 0, sh.radius * 2);
+        sg.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+        sg.addColorStop(0.5, np.color);
+        sg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, sh.radius * 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp glossy orb
+        ctx.fillStyle = '#f8fcff';
+        ctx.strokeStyle = np.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, sh.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
   }
 
   ctx.restore();

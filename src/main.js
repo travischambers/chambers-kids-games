@@ -1,3 +1,4 @@
+import Matter from 'matter-js';
 import { CONFIG } from './config.js';
 import { audio } from './audio.js';
 import { createEffects, clearEffects, spawnImpactPulse, spawnBurst, spawnExplosion, updateEffects } from './effects.js';
@@ -96,7 +97,7 @@ function layoutNameplates(rescatter = false) {
 }
 
 function initNameplates() {
-  state.nameplates = CONFIG.nameplates.map((cfg) => ({
+  state.nameplates = CONFIG.nameplates.map((cfg, idx) => ({
     ...cfg,
     lives: 3,
     maxLives: 3,
@@ -105,6 +106,13 @@ function initNameplates() {
     out: false,
     relX: null,
     relY: null,
+    orbitAngle: (idx * Math.PI * 2) / 5,
+    orbitSpeed: 1.55 + (idx % 2) * 0.35,
+    shields: [
+      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
+      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
+      { active: true, respawnTimer: 0, radius: 9, x: 0, y: 0 },
+    ],
     rect: { x: 0, y: 0, w: 122, h: 48 },
   }));
   state.winner = null;
@@ -116,6 +124,27 @@ function updateNameplates(dt) {
     const np = state.nameplates[i];
     if (np.hitCooldown > 0) np.hitCooldown = Math.max(0, np.hitCooldown - dt);
     if (np.wobble > 0) np.wobble = Math.max(0, np.wobble - dt * 2.6);
+
+    if (np.out || !np.shields) continue;
+    np.orbitAngle += np.orbitSpeed * dt;
+    const cx = np.rect.x + np.rect.w * 0.5;
+    const cy = np.rect.y + np.rect.h * 0.5;
+    const rx = np.rect.w * 0.5 + 24;
+    const ry = np.rect.h * 0.5 + 22;
+
+    for (let s = 0; s < np.shields.length; s++) {
+      const sh = np.shields[s];
+      if (!sh.active) {
+        sh.respawnTimer -= dt;
+        if (sh.respawnTimer <= 0) {
+          sh.active = true;
+          sh.respawnTimer = 0;
+        }
+      }
+      const a = np.orbitAngle + (Math.PI * 2 * s) / np.shields.length;
+      sh.x = cx + Math.cos(a) * rx;
+      sh.y = cy + Math.sin(a) * ry;
+    }
   }
 }
 
@@ -128,12 +157,41 @@ function checkNameplateHits() {
     const pos = entity.body.position;
     const r = entity.radius;
 
+    let blocked = false;
     for (let i = 0; i < state.nameplates.length; i++) {
       const np = state.nameplates[i];
-      if (np.out || np.hitCooldown > 0) continue;
+      if (np.out) continue;
 
-      // Stella's rule: each ball can ONLY hit its own person!
+      // Stella's rule: each ball can ONLY interact with its own person!
       if (entity.ownerId && entity.ownerId !== np.id) continue;
+
+      // Archie's rule: orbiting shield balls block and bounce away incoming hits!
+      if (np.shields) {
+        for (let s = 0; s < np.shields.length; s++) {
+          const sh = np.shields[s];
+          if (!sh.active) continue;
+          const dx = pos.x - sh.x;
+          const dy = pos.y - sh.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= r + sh.radius) {
+            sh.active = false;
+            sh.respawnTimer = 5.5;
+            // Bounce the ball right away from the shield orb!
+            const nx = dist > 0.001 ? dx / dist : 1;
+            const ny = dist > 0.001 ? dy / dist : 0;
+            const speed = Math.hypot(entity.body.velocity.x, entity.body.velocity.y) || 6;
+            Matter.Body.setVelocity(entity.body, { x: nx * speed, y: ny * speed });
+            entity.pulseScale = 0.7;
+            spawnBurst(state.effects, sh.x, sh.y, '#e0f2fe', 14);
+            audio.playShieldBlock();
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) break;
+      }
+
+      if (np.hitCooldown > 0) continue;
 
       const rect = np.rect;
 
