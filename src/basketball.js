@@ -9,6 +9,8 @@ export function createBasketballState(box) {
   const bball = {
     court: computeCourt(box),
     ball: null,
+    players: [],
+    keys: new Set(),
     scores: { left: 0, right: 0 },
     dragging: false,
     samples: [],
@@ -75,6 +77,37 @@ export function resetBasketball(bball, box, resetScores = false) {
     angle: 0,
     vAngle: 0,
   };
+  const floorY = rect.y + rect.h;
+  bball.players = [
+    {
+      id: 'red',
+      label: '1',
+      color: '#ff3b5c',
+      dark: '#9e1030',
+      x: rect.x + rect.w * 0.25,
+      y: floorY - 38,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: true,
+      jumpAnim: 0,
+      bumpCooldown: 0,
+    },
+    {
+      id: 'blue',
+      label: '2',
+      color: '#00c2ff',
+      dark: '#005b8f',
+      x: rect.x + rect.w * 0.75,
+      y: floorY - 38,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      onGround: true,
+      jumpAnim: 0,
+      bumpCooldown: 0,
+    },
+  ];
   bball.dragging = false;
   bball.samples = [];
   bball.swishCooldown = 0;
@@ -167,7 +200,38 @@ export function setupBasketballInput(canvas, state) {
       bball.shotStartX = bball.ball.x;
     }
 
-    bball.dragging = false;
+    const floorY = rect.y + rect.h;
+  bball.players = [
+    {
+      id: 'red',
+      label: '1',
+      color: '#ff3b5c',
+      dark: '#9e1030',
+      x: rect.x + rect.w * 0.25,
+      y: floorY - 38,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: true,
+      jumpAnim: 0,
+      bumpCooldown: 0,
+    },
+    {
+      id: 'blue',
+      label: '2',
+      color: '#00c2ff',
+      dark: '#005b8f',
+      x: rect.x + rect.w * 0.75,
+      y: floorY - 38,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      onGround: true,
+      jumpAnim: 0,
+      bumpCooldown: 0,
+    },
+  ];
+  bball.dragging = false;
     bball.samples = [];
     canvas.classList.remove('is-dragging');
   }
@@ -192,6 +256,68 @@ export function updateBasketball(bball, effects, dt) {
     pt.age += dt;
     pt.y -= 42 * dt;
     if (pt.age >= pt.duration) bball.popTexts.splice(i, 1);
+  }
+
+  // Update the two controllable basketball players!
+  const floorY = rect.y + rect.h;
+  const moveSpeed = 320;
+  const playerGravity = 1150;
+  const jumpVel = -540;
+  const keys = bball.keys || new Set();
+
+  const ctrls = [
+    { left: keys.has('a'), right: keys.has('d'), jump: keys.has('w') },
+    { left: keys.has('arrowleft'), right: keys.has('arrowright'), jump: keys.has('arrowup') },
+  ];
+
+  for (let i = 0; i < bball.players.length; i++) {
+    const p = bball.players[i];
+    const c = ctrls[i];
+    if (p.bumpCooldown > 0) p.bumpCooldown -= dt;
+    if (p.jumpAnim > 0) p.jumpAnim = Math.max(0, p.jumpAnim - dt * 3);
+
+    p.vx = 0;
+    if (c.left) {
+      p.vx = -moveSpeed;
+      p.facing = -1;
+    } else if (c.right) {
+      p.vx = moveSpeed;
+      p.facing = 1;
+    }
+
+    if (c.jump && p.onGround) {
+      p.vy = jumpVel;
+      p.onGround = false;
+      p.jumpAnim = 1;
+    }
+
+    p.vy += playerGravity * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    p.x = Math.max(rect.x + 24, Math.min(rect.x + rect.w - 24, p.x));
+    if (p.y >= floorY - 38) {
+      p.y = floorY - 38;
+      p.vy = 0;
+      p.onGround = true;
+    }
+
+    // Bump / shoot the basketball when a player touches it!
+    if (!bball.dragging && p.bumpCooldown <= 0) {
+      const dx = ball.x - p.x;
+      const dy = ball.y - (p.y - 6);
+      const dist = Math.hypot(dx, dy);
+      if (dist <= ball.radius + 26) {
+        p.bumpCooldown = 0.22;
+        p.jumpAnim = 0.9;
+        const shotDir = p.id === 'red' ? 1 : -1;
+        ball.vx = p.vx * 0.75 + shotDir * (240 + (Math.random() * 80));
+        ball.vy = Math.min(-340, p.vy * 0.65 - 280);
+        ball.vAngle = ball.vx * 0.015;
+        bball.shotStartX = p.x;
+        audio.playBounce(420, (ball.x - rect.cx) / (rect.w * 0.5), 'top');
+      }
+    }
   }
 
   if (bball.dragging) return;
@@ -378,6 +504,13 @@ export function renderBasketball(ctx, width, height, box, bball, effects) {
   drawHoop(ctx, leftHoop, 'left');
   drawHoop(ctx, rightHoop, 'right');
 
+  // Controllable basketball players!
+  if (bball.players) {
+    for (const p of bball.players) {
+      drawPlayer(ctx, p);
+    }
+  }
+
   // Basketball
   if (bball.ball) drawBasketball(ctx, bball.ball, bball.dragging);
 
@@ -400,6 +533,11 @@ export function renderBasketball(ctx, width, height, box, bball, effects) {
   ctx.fillText('—', rect.cx, rect.y + 35);
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`${bball.scores.right} BLU`, rect.cx + 52, rect.y + 35);
+
+  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.fillText('WASD', rect.cx - 52, rect.y + 66);
+  ctx.fillText('ARROWS', rect.cx + 52, rect.y + 66);
   ctx.restore();
 
   // Swish pop texts
@@ -473,6 +611,77 @@ function drawHoop(ctx, hoop, side) {
   ctx.moveTo(hoop.rimX - rw, hoop.rimY);
   ctx.lineTo(hoop.rimX + rw, hoop.rimY);
   ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlayer(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  // Legs (little running/jumping stance)
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  const legSpread = p.onGround ? 8 : 12;
+  ctx.beginPath();
+  ctx.moveTo(-6, 16);
+  ctx.lineTo(-legSpread, 35);
+  ctx.moveTo(6, 16);
+  ctx.lineTo(legSpread, 35);
+  ctx.stroke();
+
+  // Sneakers
+  ctx.fillStyle = p.color;
+  ctx.beginPath();
+  ctx.ellipse(-legSpread, 36, 7, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(legSpread, 36, 7, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arms (raised high when jumping or shooting!)
+  const armUp = p.jumpAnim > 0.1 || !p.onGround;
+  ctx.strokeStyle = '#f5c6a5';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-14, -4);
+  ctx.lineTo(-22, armUp ? -28 : 8);
+  ctx.moveTo(14, -4);
+  ctx.lineTo(22, armUp ? -28 : 8);
+  ctx.stroke();
+
+  // Jersey torso
+  ctx.fillStyle = p.color;
+  ctx.strokeStyle = p.dark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-14, -12, 28, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Jersey number
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 15px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(p.label, 0, 4);
+
+  // Head
+  ctx.fillStyle = '#f5c6a5';
+  ctx.beginPath();
+  ctx.arc(0, -24, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Headband
+  ctx.fillStyle = p.color;
+  ctx.fillRect(-13, -31, 26, 5);
+
+  // Happy eyes looking in facing direction
+  const eyeShift = p.facing * 2.5;
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(-4 + eyeShift, -22, 2, 0, Math.PI * 2);
+  ctx.arc(4 + eyeShift, -22, 2, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.restore();
 }
 

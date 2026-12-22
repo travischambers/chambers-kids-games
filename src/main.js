@@ -489,6 +489,7 @@ function init() {
       if (key.startsWith('arrow')) event.preventDefault();
       audio.unlock();
       if (state.race) state.race.keys.add(key);
+      if (state.basketball) state.basketball.keys.add(key);
     }
 
     if (event.code === 'Space') {
@@ -508,6 +509,7 @@ function init() {
   window.addEventListener('keyup', (event) => {
     const key = event.key.toLowerCase();
     if (state.race) state.race.keys.delete(key);
+    if (state.basketball) state.basketball.keys.delete(key);
   });
 
   // Responsive resizing
