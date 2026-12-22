@@ -87,8 +87,8 @@ export function resetBasketball(bball, box, resetScores = false) {
   ];
 
   const floorY = rect.y + rect.h;
-  const redSpots = [0.08, 0.13, 0.18, 0.23, 0.28, 0.33, 0.38, 0.43, 0.47];
-  const blueSpots = [0.92, 0.87, 0.82, 0.77, 0.72, 0.67, 0.62, 0.57, 0.53];
+  const redSpots = [0.26];
+  const blueSpots = [0.74];
 
   bball.players = [
     ...redSpots.map((t, i) => ({
@@ -250,9 +250,9 @@ export function updateBasketball(bball, effects, dt) {
   }
 
   // Update all 8 basketball players (2 human + 6 lively AI teammates!)
-  const humanSpeed = 340;
-  const playerGravity = 1020;
-  const jumpVel = -620;
+  const humanSpeed = 360;
+  const playerGravity = 980;
+  const jumpVel = -860;
 
   for (let i = 0; i < bball.players.length; i++) {
     const p = bball.players[i];

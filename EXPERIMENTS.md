@@ -21,3 +21,4 @@
 | 17 | `High-Arc Easy Swishes` | Make balls go higher up and easier to shoot | Lowered basketball gravity for floatier high-arc shots, boosted player jump height and upward shot lift, and widened the hoop swish window for easier scoring. |
 | 18 | `One Big Basketball` | Only one ball | Kept a single slightly larger classic orange basketball so all 8 players battle for the same ball. |
 | 19 | `Giant 9v9 Robot Squads` | Add five more teammates | Added 5 more robot teammates to each team (9v9 total) with spread-out chase offsets so robots don't stack on top of each other. |
+| 20 | `1v1 Super-Jump Showdown` | 1-on-1 only + jump way higher | Switched back to a crisp 1-on-1 showdown (#1 Red on WASD vs #1 Blue on Arrows) and boosted jump velocity so both players can leap way higher toward the rims. |
