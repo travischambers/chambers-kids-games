@@ -281,7 +281,7 @@ export function updateLego(s, effects, dt) {
     const cols = Math.ceil(window.innerWidth / TILE);
     const mid = Math.floor(cols * 0.42);
     // Keep performance smooth under 160 total units by trimming dead/farthest overflow gently
-    while (s.units.length > 118) {
+    while (s.units.length > 98) {
       const idx = s.units.findIndex((u) => !u.isKing && !u.isCatapult && !u.isArcher && !u.isGoodTroll);
       if (idx === -1) break;
       s.units.splice(idx, 1);
@@ -301,6 +301,11 @@ export function updateLego(s, effects, dt) {
       const sx = (cols - 1 - (k % 3) * 1.15) * TILE;
       const sy = groundY - 14 - Math.floor(k / 3) * 26;
       s.units.push(makeUnit('troll', sx, sy));
+    }
+    for (let k = 0; k < 20; k++) {
+      const sx = Math.max(2, mid - 4 + (k % 10) * 0.85) * TILE;
+      const sy = groundY - Math.floor(k / 10) * 20;
+      s.units.push(makeUnit('knight', sx, sy));
     }
     for (let k = 0; k < 3; k++) {
       const sx = Math.max(2, mid - 2 + k * 1.4) * TILE;
