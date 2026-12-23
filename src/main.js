@@ -81,6 +81,13 @@ import {
   updateMoto,
   renderMoto,
 } from './moto.js';
+import {
+  createNailState,
+  resetNailSalon,
+  setupNailInput,
+  updateNailSalon,
+  renderNailSalon,
+} from './nailsalon.js';
 import { GAMES } from './games.js';
 
 const canvas = document.getElementById('sim-canvas');
@@ -98,7 +105,7 @@ let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const urlGame = new URLSearchParams(window.location.search).get('game');
-const initialMode = urlGame === 'home' ? 'home' : urlGame || 'newgame';
+const initialMode = urlGame === 'home' ? 'home' : urlGame || 'home';
 
 const state = {
   mode: initialMode, // 'home' | 'newgame' | 'moto' | 'coaster' | 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
@@ -116,6 +123,7 @@ const state = {
   lego: null,
   coaster: null,
   moto: null,
+  nailsalon: null,
   effects: createEffects(),
   paused: false,
   rafId: null,
@@ -465,6 +473,13 @@ function resetExperiment() {
     window.speechSynthesis.cancel();
   }
   clearEffects(state.effects);
+  if (state.mode === 'nailsalon') {
+    if (!state.nailsalon) state.nailsalon = createNailState();
+    else resetNailSalon(state.nailsalon);
+    state.simTimeSec = 0;
+    state.accumulatorMs = 0;
+    return;
+  }
   if (state.mode === 'moto') {
     if (!state.moto) state.moto = createMotoState(state.box);
     else resetMoto(state.moto, state.box);
@@ -602,10 +617,14 @@ function toggleFullscreen() {
   }
 }
 
-function setMode(nextMode) {
+function setMode(nextMode, updateUrl = true) {
   state.mode = nextMode;
   if (homeScreen) {
     homeScreen.classList.toggle('is-hidden', nextMode !== 'home');
+  }
+  if (updateUrl && typeof window !== 'undefined' && window.history?.pushState) {
+    const nextUrl = nextMode === 'home' ? window.location.pathname : `${window.location.pathname}?game=${encodeURIComponent(nextMode)}`;
+    window.history.pushState({ mode: nextMode }, '', nextUrl);
   }
   if (nextMode !== 'home') {
     resetExperiment();
@@ -646,6 +665,7 @@ function init() {
   setupLegoInput(canvas, state);
   setupCoasterInput(canvas, state);
   setupMotoInput(canvas, state);
+  setupNailInput(canvas, state);
 
   // Controls
   if (btnHome) {
@@ -732,6 +752,11 @@ function init() {
     resizeTimer = setTimeout(sizeCanvas, 60);
   });
 
+  window.addEventListener('popstate', () => {
+    const g = new URLSearchParams(window.location.search).get('game');
+    setMode(g && g !== 'home' ? g : 'home', false);
+  });
+
   // Main animation loop (fixed-timestep physics, smooth 60 FPS rendering)
   state.lastFrameTime = performance.now();
   function frame(now) {
@@ -745,18 +770,11 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'newgame') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, viewWidth, viewHeight);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Ava’s Blank White Canvas — tell me what to create!', viewWidth * 0.5, viewHeight * 0.5);
-    } else if (state.mode === 'home') {
-      ctx.fillStyle = '#091225';
-      ctx.fillRect(0, 0, viewWidth, viewHeight);
-    } else if (state.mode === 'moto' && state.moto) {
+        if (state.mode === 'nailsalon' && state.nailsalon) {
+          updateNailSalon(state.nailsalon, state.effects, fixedDtSec);
+        } else if (state.mode === 'newgame' || state.mode === 'home') {
+          // static screen
+        } else if (state.mode === 'moto' && state.moto) {
           updateMoto(state.moto, state.effects, fixedDtSec);
         } else if (state.mode === 'coaster' && state.coaster) {
           updateCoaster(state.coaster, state.effects, fixedDtSec);
@@ -793,11 +811,8 @@ function init() {
     if (state.mode === 'newgame') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, viewWidth, viewHeight);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Ava’s Blank White Canvas — tell me what to create!', viewWidth * 0.5, viewHeight * 0.5);
+    } else if (state.mode === 'nailsalon' && state.nailsalon) {
+      renderNailSalon(ctx, viewWidth, viewHeight, state.box, state.nailsalon, state.effects);
     } else if (state.mode === 'home') {
       ctx.fillStyle = '#091225';
       ctx.fillRect(0, 0, viewWidth, viewHeight);

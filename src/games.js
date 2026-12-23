@@ -74,6 +74,13 @@ export const GAMES = [
     accent: '#a3e635',
   },
   {
+    id: 'nailsalon',
+    name: "Ava & Stella's Nail Salon",
+    icon: '💅',
+    blurb: 'Base coat, polish, top coat, UV dryer, stickers, hair & makeup!',
+    accent: '#ec4899',
+  },
+  {
     id: 'newgame',
     name: 'New Game',
     icon: '✨',
