@@ -118,6 +118,8 @@ export function resetLego(s) {
   for (let i = 0; i < 10; i++) {
     s.units.push(makeUnit('goodorc', Math.max(2, mid - 4 + (i % 5) * 0.9) * TILE, groundY - 22 - Math.floor(i / 5) * 24));
   }
+  // Royal Princess with golden tiara waiting inside the highest castle tower!
+  s.units.push(makeUnit('princess', (mid - 5) * TILE + TILE * 0.5, (g - 9) * TILE - 22));
   // HUGE Good Knight rescue legion!
   for (let i = 0; i < 100; i++) {
     const colOff = i % 10;
@@ -130,6 +132,7 @@ export function resetLego(s) {
 }
 
 function makeUnit(team, x, y) {
+  const isPrincess = team === 'princess';
   const isGoodOrc = team === 'goodorc';
   const isGoodTroll = team === 'goodtroll';
   const isTroll = team === 'troll' || isGoodTroll;
@@ -139,6 +142,7 @@ function makeUnit(team, x, y) {
   const isCatapult = team === 'catapult';
   return {
     team: team === 'orc' || team === 'troll' || isBadKnight || isOrcKing ? 'orc' : 'knight',
+    isPrincess,
     isGoodOrc,
     isTroll,
     isGoodTroll,
@@ -958,7 +962,7 @@ function drawLegoUnit(ctx, u) {
   ctx.fillRect(2, 8, 5, 13);
 
   // Minifig torso
-  ctx.fillStyle = u.isGoodOrc ? '#10b981' : u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.fillStyle = u.isPrincess ? '#f472b6' : u.isGoodOrc ? '#10b981' : u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.4;
   ctx.fillRect(-9, -6, 18, 15);

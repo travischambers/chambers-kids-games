@@ -144,3 +144,100 @@ body {
 #btn-fullscreen[aria-pressed="true"] .icon-fs-exit {
   display: block;
 }
+
+/* Homepage Game Launcher */
+.home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  overflow-y: auto;
+  background: radial-gradient(circle at 50% 25%, #16294f 0%, #091225 58%, #050a16 100%);
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+.home-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.home-inner {
+  width: 100%;
+  max-width: 1020px;
+  margin: auto;
+}
+
+.home-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.home-title {
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.home-subtitle {
+  margin-top: 6px;
+  font-size: 14px;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 14px;
+}
+
+.game-tile {
+  appearance: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.game-tile:hover {
+  transform: translateY(-3px);
+  background: rgba(30, 41, 59, 0.88);
+  border-color: var(--accent, #38bdf8);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.game-tile:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.game-tile-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.game-tile-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.game-tile-blurb {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(203, 213, 225, 0.76);
+}
+
+.hud-controls {
+  z-index: 30;
+}

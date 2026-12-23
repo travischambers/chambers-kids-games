@@ -81,9 +81,13 @@ import {
   updateMoto,
   renderMoto,
 } from './moto.js';
+import { GAMES } from './games.js';
 
 const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
+const homeScreen = document.getElementById('home-screen');
+const gameGrid = document.getElementById('game-grid');
+const btnHome = document.getElementById('btn-home');
 const btnPause = document.getElementById('btn-pause');
 const btnReset = document.getElementById('btn-reset');
 const btnMute = document.getElementById('btn-mute');
@@ -93,8 +97,11 @@ let viewWidth = window.innerWidth;
 let viewHeight = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+const urlGame = new URLSearchParams(window.location.search).get('game');
+const initialMode = urlGame === 'home' ? 'home' : urlGame || 'newgame';
+
 const state = {
-  mode: 'lego', // 'moto' | 'coaster' | 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
+  mode: initialMode, // 'home' | 'newgame' | 'moto' | 'coaster' | 'lego' | 'lions' | 'builder' | 'castle' | 'football' | 'basketball' | 'race' | 'knockout'
   box: computeBox(viewWidth, viewHeight),
   physics: null,
   entities: [],
@@ -595,10 +602,39 @@ function toggleFullscreen() {
   }
 }
 
+function setMode(nextMode) {
+  state.mode = nextMode;
+  if (homeScreen) {
+    homeScreen.classList.toggle('is-hidden', nextMode !== 'home');
+  }
+  if (nextMode !== 'home') {
+    resetExperiment();
+  }
+}
+
+function buildHomeGrid() {
+  if (!gameGrid) return;
+  gameGrid.innerHTML = '';
+  for (const g of GAMES) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'game-tile';
+    tile.setAttribute('role', 'listitem');
+    tile.style.setProperty('--accent', g.accent);
+    tile.innerHTML = `<span class="game-tile-icon" aria-hidden="true">${g.icon}</span><span class="game-tile-name">${g.name}</span><span class="game-tile-blurb">${g.blurb}</span>`;
+    tile.addEventListener('click', () => {
+      audio.unlock();
+      setMode(g.id);
+    });
+    gameGrid.appendChild(tile);
+  }
+}
+
 function init() {
   sizeCanvas();
+  buildHomeGrid();
   state.physics = createPhysics(state.box, handleCollision);
-  resetExperiment();
+  setMode(state.mode);
 
   setupInput(canvas, state);
   setupRaceInput(canvas, state);
@@ -612,6 +648,12 @@ function init() {
   setupMotoInput(canvas, state);
 
   // Controls
+  if (btnHome) {
+    btnHome.addEventListener('click', () => {
+      audio.unlock();
+      setMode(state.mode === 'home' ? 'newgame' : 'home');
+    });
+  }
   btnPause.addEventListener('click', () => {
     audio.unlock();
     togglePause();
@@ -656,6 +698,9 @@ function init() {
       event.preventDefault();
       audio.unlock();
       togglePause();
+    } else if (key === 'h') {
+      audio.unlock();
+      setMode(state.mode === 'home' ? 'newgame' : 'home');
     } else if (key === 'r') {
       audio.unlock();
       resetExperiment();
@@ -700,7 +745,18 @@ function init() {
       let steps = 0;
 
       while (state.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
-        if (state.mode === 'moto' && state.moto) {
+        if (state.mode === 'newgame') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Ava’s Blank White Canvas — tell me what to create!', viewWidth * 0.5, viewHeight * 0.5);
+    } else if (state.mode === 'home') {
+      ctx.fillStyle = '#091225';
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+    } else if (state.mode === 'moto' && state.moto) {
           updateMoto(state.moto, state.effects, fixedDtSec);
         } else if (state.mode === 'coaster' && state.coaster) {
           updateCoaster(state.coaster, state.effects, fixedDtSec);
@@ -734,7 +790,18 @@ function init() {
       }
     }
 
-    if (state.mode === 'moto' && state.moto) {
+    if (state.mode === 'newgame') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Ava’s Blank White Canvas — tell me what to create!', viewWidth * 0.5, viewHeight * 0.5);
+    } else if (state.mode === 'home') {
+      ctx.fillStyle = '#091225';
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+    } else if (state.mode === 'moto' && state.moto) {
       renderMoto(ctx, viewWidth, viewHeight, state.box, state.moto, state.effects);
     } else if (state.mode === 'coaster' && state.coaster) {
       renderCoaster(ctx, viewWidth, viewHeight, state.box, state.coaster, state.effects);

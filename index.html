@@ -12,7 +12,23 @@
 
       <div class="hud-brand" aria-hidden="true">Chambers Physics Lab</div>
 
+      <section id="home-screen" class="home-screen" aria-label="Chambers Physics Lab game menu">
+        <div class="home-inner">
+          <header class="home-header">
+            <h1 class="home-title">Chambers Physics Lab</h1>
+            <p class="home-subtitle">Pick a game to play, or start a brand new invention.</p>
+          </header>
+          <div id="game-grid" class="game-grid" role="list"></div>
+        </div>
+      </section>
+
       <div class="hud-controls" role="toolbar" aria-label="Simulation controls">
+        <button id="btn-home" class="hud-btn" type="button" title="Games Home (H)" aria-label="Back to games home">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11.2L12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.5h-4.6v5.5H5.5A1.5 1.5 0 0 1 4 19v-7.8Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+          </svg>
+        </button>
+
         <button id="btn-pause" class="hud-btn" type="button" title="Pause / Resume (Space)" aria-label="Pause or resume simulation" aria-pressed="false">
           <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="6" y="5" width="4" height="14" rx="1.2" />
