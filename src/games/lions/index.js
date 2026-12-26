@@ -14,7 +14,7 @@ export const meta = {
   icon: '🦁',
   blurb: 'Two-player savanna hunt chasing scurrying farm animals.',
   accent: '#a3e635',
-  authors: ['Family'],
+  authors: ['Rocky', 'Archie'],
   order: 10,
 };
 

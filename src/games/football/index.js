@@ -14,7 +14,7 @@ export const meta = {
   icon: '🏈',
   blurb: '11v11 stadium action with spiral passes and kickoffs.',
   accent: '#22c55e',
-  authors: ['Family'],
+  authors: ['Rocky'],
   order: 4,
 };
 

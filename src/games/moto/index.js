@@ -14,7 +14,7 @@ export const meta = {
   icon: '🏍️',
   blurb: 'Hit mega ramps, leap fire hoops, and land wild flips.',
   accent: '#ef4444',
-  authors: ['Family'],
+  authors: ['Rocky'],
   order: 7,
 };
 

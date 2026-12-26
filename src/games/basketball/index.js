@@ -14,7 +14,7 @@ export const meta = {
   icon: '🏀',
   blurb: 'Dribble, pass, and launch high-arc slam dunks in 1v1 hoops.',
   accent: '#fb923c',
-  authors: ['Family'],
+  authors: ['Rocky'],
   order: 3,
 };
 

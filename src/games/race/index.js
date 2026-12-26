@@ -14,7 +14,7 @@ export const meta = {
   icon: '🏎️',
   blurb: 'Design custom colors, wheels, wings, and boosts, then race!',
   accent: '#ff4fa3',
-  authors: ['Family'],
+  authors: ['Rocky'],
   order: 5,
 };
 

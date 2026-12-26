@@ -15,7 +15,7 @@ export const meta = {
   icon: '🏰',
   blurb: 'Build bricks, lock up bad guys in jails, and defend the throne.',
   accent: '#94a3b8',
-  authors: ['Family'],
+  authors: ['Rocky', 'Archie'],
   order: 1,
 };
 

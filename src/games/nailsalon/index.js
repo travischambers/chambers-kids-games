@@ -9,7 +9,7 @@ import {
 
 export const meta = {
   id: 'nailsalon',
-  name: "Ava & Stella's Nail Salon",
+  name: 'Nail Salon',
   icon: '💅',
   blurb: 'Base coat, polish, top coat, UV dryer, stickers, hair & makeup!',
   accent: '#ec4899',

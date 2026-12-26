@@ -14,7 +14,7 @@ export const meta = {
   icon: '⚔️',
   blurb: 'Defend the snowy pass with hero knights and friendly giants.',
   accent: '#60a5fa',
-  authors: ['Family'],
+  authors: ['Rocky', 'Archie'],
   order: 8,
 };
 
