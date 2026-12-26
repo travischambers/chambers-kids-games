@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { CONFIG } from './config.js';
+import { CONFIG } from '../../shared/config.js';
 
 /**
  * Compute the enclosed box rectangle for a given viewport size.

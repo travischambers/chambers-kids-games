@@ -1,5 +1,5 @@
-import { audio } from './audio.js';
-import { spawnBurst, spawnExplosion } from './effects.js';
+import { audio } from '../../shared/audio.js';
+import { spawnBurst, spawnExplosion } from '../../shared/effects.js';
 
 /**
  * Castle Defense: Ground Battle + Towers + Friendly Giant Monster!

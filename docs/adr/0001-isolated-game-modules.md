@@ -1,0 +1,3 @@
+# Isolated Game Modules with Auto-Discovery and Crash Boundaries
+
+Every **Game** lives in its own folder under `src/games/<slug>/index.js` exporting `meta` and `mount(ctx)`, discovered automatically by the **Arcade** via Vite's `import.meta.glob` and wrapped in a runtime error boundary. We chose this over wiring games into `src/main.js` and a central catalog so that multiple **Creators** (and their AI agents) can invent or edit games without touching shared shell code, breaking a sibling's game, or taking down the **Arcade**. Games may import utilities from `src/shared/` but must never import from another game folder; this boundary is enforced by `npm run verify`.

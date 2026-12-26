@@ -1,5 +1,5 @@
-import { audio } from './audio.js';
-import { spawnBurst } from './effects.js';
+import { audio } from '../../shared/audio.js';
+import { spawnBurst } from '../../shared/effects.js';
 
 export const CAR_COLORS = [
   { name: 'Pink', body: '#ff4fa3', accent: '#ffc4e1', dark: '#9e1359' },

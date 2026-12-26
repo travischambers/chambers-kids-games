@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { CONFIG } from './config.js';
+import { CONFIG } from '../../shared/config.js';
 
 let nextEntityId = 1;
 

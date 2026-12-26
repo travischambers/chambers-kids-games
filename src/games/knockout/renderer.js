@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js';
+import { CONFIG } from '../../shared/config.js';
 
 /**
  * Custom HTML5 Canvas 2D renderer — science museum exhibit aesthetic.

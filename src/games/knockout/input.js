@@ -1,12 +1,12 @@
 import Matter from 'matter-js';
-import { CONFIG } from './config.js';
-import { audio } from './audio.js';
-import { spawnBurst } from './effects.js';
+import { CONFIG } from '../../shared/config.js';
+import { audio } from '../../shared/audio.js';
+import { spawnBurst } from '../../shared/effects.js';
 
 /**
  * Mouse, touch, and trackpad drag-and-throw interaction using Pointer Events.
  */
-export function setupInput(canvas, state) {
+export function setupInput(canvas, state, signal) {
   let activePointerId = null;
   let grabbedEntity = null;
   let grabbedNameplate = null;
@@ -27,8 +27,9 @@ export function setupInput(canvas, state) {
     keys.delete(event.key.toLowerCase());
   }
 
-  window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', onKeyUp);
+  const opts = signal ? { signal } : undefined;
+  window.addEventListener('keydown', onKeyDown, opts);
+  window.addEventListener('keyup', onKeyUp, opts);
   state.keys = keys;
 
   function findNameplateAt(x, y) {

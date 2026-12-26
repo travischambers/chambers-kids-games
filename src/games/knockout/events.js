@@ -1,6 +1,6 @@
 import Matter from 'matter-js';
-import { CONFIG } from './config.js';
-import { spawnBurst } from './effects.js';
+import { CONFIG } from '../../shared/config.js';
+import { spawnBurst } from '../../shared/effects.js';
 
 /**
  * Rotate a 2D velocity vector by angleRad.

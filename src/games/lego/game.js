@@ -1,5 +1,5 @@
-import { audio } from './audio.js';
-import { spawnBurst } from './effects.js';
+import { audio } from '../../shared/audio.js';
+import { spawnBurst } from '../../shared/effects.js';
 
 /**
  * LEGO-style Castle Build & Battle!
