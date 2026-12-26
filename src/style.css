@@ -185,17 +185,131 @@ body {
   margin-bottom: 24px;
 }
 
+.home-customizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.home-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.home-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.home-color-dot:hover {
+  transform: scale(1.18);
+}
+
+.home-color-dot.is-active {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.72);
+}
+
+.home-fonts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 4px 6px;
+  border-radius: 999px;
+}
+
+.home-font-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.86);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.home-font-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.home-font-btn.is-active {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
 .home-title {
   font-size: clamp(26px, 4vw, 40px);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #f8fafc;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
 }
 
 .home-subtitle {
   margin-top: 6px;
   font-size: 14px;
-  color: rgba(203, 213, 225, 0.78);
+  color: rgba(241, 245, 249, 0.88);
+}
+
+.home-screen.is-light .home-title {
+  color: #5b1846;
+  text-shadow: none;
+}
+
+.home-screen.is-light .home-subtitle {
+  color: rgba(91, 24, 70, 0.82);
+}
+
+.game-tile[data-game-id="bead-boutique"] {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.6), transparent 36%),
+    radial-gradient(circle at 78% 24%, rgba(255, 240, 248, 0.55), transparent 38%),
+    linear-gradient(160deg, #fbcfe8 0%, #f472b6 58%, #ec4899 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 34px;
+  color: #4a044e;
+  box-shadow: 0 10px 24px rgba(219, 39, 119, 0.28);
+}
+
+.game-tile[data-game-id="bead-boutique"]:hover {
+  background: linear-gradient(160deg, #fce7f3 0%, #f472b6 54%, #db2777 100%);
+  border-color: #fff;
+  box-shadow: 0 14px 30px rgba(219, 39, 119, 0.42);
+}
+
+.game-tile[data-game-id="bead-boutique"] .game-tile-name {
+  font-family: 'Brush Script MT', 'Segoe Script', 'Apple Chancery', 'Snell Roundhand', cursive;
+  font-size: 21px;
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(131, 24, 67, 0.45);
+}
+
+.game-tile[data-game-id="bead-boutique"] .game-tile-blurb {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.game-tile[data-game-id="bead-boutique"] .game-tile-authors {
+  background: rgba(255, 255, 255, 0.85);
+  color: #9d174d;
+  border-color: #fff;
 }
 
 .game-grid {

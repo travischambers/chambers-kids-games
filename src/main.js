@@ -281,7 +281,102 @@ function handleResize() {
   }
 }
 
+const HOME_THEMES = [
+  { id: 'navy', label: 'Night Navy', dot: '#0f172a', bg: 'radial-gradient(circle at 50% 25%, #16294f 0%, #091225 58%, #050a16 100%)', light: false },
+  { id: 'lightpink', label: 'Light Pink', dot: '#fbcfe8', bg: 'linear-gradient(160deg, #fce7f3 0%, #fbcfe8 55%, #f9a8d4 100%)', light: true },
+  { id: 'hotpink', label: 'Hot Pink', dot: '#ec4899', bg: 'linear-gradient(160deg, #f472b6 0%, #db2777 55%, #9d174d 100%)', light: false },
+  { id: 'coral', label: 'Coral', dot: '#fb7185', bg: 'linear-gradient(160deg, #fda4af 0%, #fb7185 55%, #be123c 100%)', light: false },
+  { id: 'peach', label: 'Peach', dot: '#fdba74', bg: 'linear-gradient(160deg, #ffedd5 0%, #fed7aa 55%, #fdba74 100%)', light: true },
+  { id: 'sunny', label: 'Sunny', dot: '#facc15', bg: 'linear-gradient(160deg, #fef9c3 0%, #fde047 55%, #facc15 100%)', light: true },
+  { id: 'mint', label: 'Mint', dot: '#34d399', bg: 'linear-gradient(160deg, #d1fae5 0%, #6ee7b7 55%, #10b981 100%)', light: true },
+  { id: 'sky', label: 'Sky Blue', dot: '#38bdf8', bg: 'linear-gradient(160deg, #e0f2fe 0%, #7dd3fc 55%, #0284c7 100%)', light: true },
+  { id: 'lavender', label: 'Lavender', dot: '#c084fc', bg: 'linear-gradient(160deg, #f3e8ff 0%, #d8b4fe 55%, #a855f7 100%)', light: true },
+  { id: 'purple', label: 'Purple', dot: '#7e22ce', bg: 'linear-gradient(160deg, #9333ea 0%, #6b21a8 55%, #3b0764 100%)', light: false },
+];
+
+const HOME_FONTS = [
+  { id: 'clean', label: 'Clean', family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
+  { id: 'cursive', label: 'Cursive', family: '"Brush Script MT", "Segoe Script", "Apple Chancery", "Snell Roundhand", cursive' },
+  { id: 'fun', label: 'Playful', family: '"Marker Felt", "Comic Sans MS", "Chalkboard SE", fantasy' },
+  { id: 'classic', label: 'Classic', family: 'Georgia, "Times New Roman", serif' },
+  { id: 'mono', label: 'Retro', family: 'ui-monospace, "SF Mono", Menlo, monospace' },
+];
+
+function setupHomeCustomizer() {
+  const colorWrap = document.getElementById('home-colors');
+  const fontWrap = document.getElementById('home-fonts');
+  const titleEl = document.getElementById('home-title');
+  if (!colorWrap || !fontWrap || !homeScreen) return;
+
+  let activeTheme = 'navy';
+  let activeFont = 'clean';
+  try {
+    activeTheme = localStorage.getItem('ckg_home_theme') || 'navy';
+    activeFont = localStorage.getItem('ckg_home_font') || 'clean';
+  } catch {
+    // ignore storage errors
+  }
+
+  function applyTheme(id) {
+    const theme = HOME_THEMES.find((t) => t.id === id) || HOME_THEMES[0];
+    activeTheme = theme.id;
+    homeScreen.style.background = theme.bg;
+    homeScreen.classList.toggle('is-light', theme.light);
+    try {
+      localStorage.setItem('ckg_home_theme', theme.id);
+    } catch {
+      // ignore storage errors
+    }
+    colorWrap.querySelectorAll('.home-color-dot').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.themeId === theme.id);
+    });
+  }
+
+  function applyFont(id) {
+    const font = HOME_FONTS.find((f) => f.id === id) || HOME_FONTS[0];
+    activeFont = font.id;
+    if (titleEl) titleEl.style.fontFamily = font.family;
+    try {
+      localStorage.setItem('ckg_home_font', font.id);
+    } catch {
+      // ignore storage errors
+    }
+    fontWrap.querySelectorAll('.home-font-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.fontId === font.id);
+    });
+  }
+
+  colorWrap.innerHTML = '';
+  for (const t of HOME_THEMES) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'home-color-dot';
+    dot.dataset.themeId = t.id;
+    dot.title = t.label;
+    dot.setAttribute('aria-label', `${t.label} background`);
+    dot.style.background = t.dot;
+    dot.addEventListener('click', () => applyTheme(t.id));
+    colorWrap.appendChild(dot);
+  }
+
+  fontWrap.innerHTML = '';
+  for (const f of HOME_FONTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'home-font-btn';
+    btn.dataset.fontId = f.id;
+    btn.textContent = f.label;
+    btn.style.fontFamily = f.family;
+    btn.addEventListener('click', () => applyFont(f.id));
+    fontWrap.appendChild(btn);
+  }
+
+  applyTheme(activeTheme);
+  applyFont(activeFont);
+}
+
 function init() {
+  setupHomeCustomizer();
   buildHomeGrid();
 
   btnHome?.addEventListener('click', () => {
