@@ -23,6 +23,7 @@ export const LEGO_PALETTE = [
   { id: 'orc', name: '+Orc', color: '#22c55e', top: '#86efac', dark: '#14532d', spawn: 'orc' },
   { id: 'badknight', name: '+DarkKt', color: '#dc2626', top: '#f87171', dark: '#450a0a', spawn: 'badknight' },
   { id: 'troll', name: '+Troll', color: '#7c3aed', top: '#c4b5fd', dark: '#3b0764', spawn: 'troll' },
+  { id: 'knightking', name: '+KKing', color: '#2563eb', top: '#facc15', dark: '#1e3a8a', spawn: 'knightking' },
   { id: 'orcking', name: '+OrcKing', color: '#166534', top: '#facc15', dark: '#052e16', spawn: 'orcking' },
   { id: 'trap', name: 'Trap', color: '#64748b', top: '#fde047', dark: '#1e293b', trap: true },
   { id: 'jail', name: 'Jail', color: '#475569', top: '#94a3b8', dark: '#0f172a', jail: true },
@@ -109,7 +110,21 @@ export function resetLego(s) {
   const orcThroneCol = Math.min(cols - 3, mid + 8);
   s.blocks.set(`${orcThroneCol},${g - 1}`, 'darkgray');
   s.blocks.set(`${orcThroneCol},${g - 2}`, 'throne');
-  s.units.push(makeUnit('orcking', orcThroneCol * TILE + TILE * 0.5, (g - 2) * TILE - 22));
+  // Pure epic AI battle! (Controllable Knight Kings removed from starter spawn!)
+  const leadOK = makeUnit('orcking', orcThroneCol * TILE + TILE * 0.5, (g - 2) * TILE - 22);
+  leadOK.isLeadKing = true;
+  s.units.push(leadOK);
+  for (let i = 0; i < 9; i++) {
+    const colOff = i % 5;
+    const rowOff = Math.floor(i / 5);
+    s.units.push(
+      makeUnit(
+        'orcking',
+        Math.min((cols - 1.5) * TILE, (orcThroneCol - 1 + colOff * 1.05) * TILE),
+        groundY - 22 - rowOff * 32
+      )
+    );
+  }
   for (let i = 0; i < 200; i++) {
     const colOff = i % 20;
     const rowOff = Math.floor(i / 20);
@@ -129,6 +144,11 @@ export function resetLego(s) {
   for (let i = 0; i < 15; i++) {
     s.units.push(makeUnit('goodtroll', (1.2 + (i % 5) * 0.9) * TILE, groundY - 14 - Math.floor(i / 5) * 24));
   }
+  // HUGE WAVE OF GIANT TROLLS (10 good + 10 bad) so the browser stays super fast!
+  for (let i = 0; i < 10; i++) {
+    s.units.push(makeUnit('goodtroll', (0.8 + (i % 5) * 1.1) * TILE, groundY - 68 - Math.floor(i / 5) * 28));
+    s.units.push(makeUnit('troll', (cols - 1.2 - (i % 5) * 1.1) * TILE, groundY - 68 - Math.floor(i / 5) * 28));
+  }
 }
 
 function makeUnit(team, x, y) {
@@ -138,6 +158,7 @@ function makeUnit(team, x, y) {
   const isTroll = team === 'troll' || isGoodTroll;
   const isBadKnight = team === 'badknight';
   const isOrcKing = team === 'orcking';
+  const isKnightKing = team === 'knightking';
   const isArcher = team === 'archer';
   const isCatapult = team === 'catapult';
   return {
@@ -150,11 +171,11 @@ function makeUnit(team, x, y) {
     isOrcKing,
     isArcher,
     isCatapult,
-    isKing: isOrcKing,
+    isKing: isOrcKing || isKnightKing,
     x,
     y,
-    hp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
-    maxHp: isCatapult ? 120 : isOrcKing ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
+    hp: isCatapult ? 120 : (isOrcKing || isKnightKing) ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
+    maxHp: isCatapult ? 120 : (isOrcKing || isKnightKing) ? 280 : isTroll ? 190 : isBadKnight ? 85 : 60,
     dir: team === 'troll' || isBadKnight || isOrcKing || team === 'orc' ? -1 : 1,
     cd: 0,
     slash: 0,
@@ -404,7 +425,7 @@ export function updateLego(s, effects, dt) {
     if (u.cd > 0) u.cd -= dt;
     if (u.slash > 0) u.slash = Math.max(0, u.slash - dt * 3.5);
 
-    // The 4-block-tall Crowned LEGO King is YOUR controllable hero (WASD or Arrow Keys)!
+    // Hero Knight King is player-controlled (WASD or Arrows); Orc Kings are EVIL AI bosses!
     if (u.isKing && !u.isOrcKing) {
       let mx = 0;
       if (keys.has('a') || keys.has('arrowleft')) mx -= 1;
@@ -431,15 +452,15 @@ export function updateLego(s, effects, dt) {
         u.y = kSupport;
         u.vy = 0;
       }
-      // Immortal hero king!
+      // Immortal hero kings!
       u.hp = u.maxHp;
       u.x = Math.max(28, Math.min(maxX, u.x));
 
-      // Slash nearby orcs/trolls automatically!
+      // Slash nearby enemies automatically!
       if (u.cd <= 0) {
         for (let j = s.units.length - 1; j >= 0; j--) {
           const e = s.units[j];
-          if (e.team === 'knight') continue;
+          if (e.team === u.team || e.isKing) continue;
           if (Math.hypot(e.x - u.x, e.y - u.y) < 72) {
             u.cd = 0.25;
             u.slash = 1;
@@ -853,6 +874,7 @@ export function renderLego(ctx, width, height, box, s, effects) {
           : def.spawn === 'archer' ? '🏹'
           : def.spawn === 'catapult' ? '☄️'
           : def.spawn === 'troll' ? '👾'
+          : def.spawn === 'knightking' ? '👑'
           : def.spawn === 'orcking' ? '🤴'
           : '👹',
         sx + hb.slotW * 0.5,
@@ -962,7 +984,7 @@ function drawLegoUnit(ctx, u) {
   ctx.fillRect(2, 8, 5, 13);
 
   // Minifig torso
-  ctx.fillStyle = u.isPrincess ? '#f472b6' : u.isGoodOrc ? '#10b981' : u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
+  ctx.fillStyle = (u.isKing && !u.isOrcKing) ? '#2563eb' : u.isPrincess ? '#f472b6' : u.isGoodOrc ? '#10b981' : u.isBadKnight ? '#b91c1c' : u.isGoodTroll ? '#06b6d4' : u.isTroll ? '#6d28d9' : u.team === 'knight' ? '#94a3b8' : '#16a34a';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.4;
   ctx.fillRect(-9, -6, 18, 15);
@@ -974,6 +996,42 @@ function drawLegoUnit(ctx, u) {
   ctx.roundRect(-7, -20, 14, 13, 3);
   ctx.fill();
   ctx.stroke();
+
+  // Angry evil face for Orc Kings, happy good face for Knight Kings!
+  if (u.isOrcKing) {
+    // Glowing red eyes
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(-3, -14, 2.2, 0, Math.PI * 2);
+    ctx.arc(3.5, -14, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Slanted angry eyebrows
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6, -18);
+    ctx.lineTo(-1, -15.5);
+    ctx.moveTo(6, -18);
+    ctx.lineTo(1.5, -15.5);
+    ctx.stroke();
+    // Angry grimace frown!
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.quadraticCurveTo(0, -12, 4, -9);
+    ctx.stroke();
+  } else if (u.isKing) {
+    // Happy good-guy hero face!
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-3, -14, 1.8, 0, Math.PI * 2);
+    ctx.arc(3, -14, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, -12, 4, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  }
 
   // Golden crown for the LEGO King!
   if (u.isKing) {
@@ -1006,12 +1064,13 @@ function drawLegoUnit(ctx, u) {
 
   ctx.restore();
 
-  if (u.isKing && !u.isOrcKing) {
+  if (u.isKing && u.isLeadKing) {
     ctx.save();
     ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText('YOU (WASD / ARROWS)', u.x, u.y - 122);
+    ctx.fillStyle = u.isOrcKing ? '#ef4444' : '#fef08a';
+    const labelY = u.isOrcKing ? u.y - 78 : u.y - 122;
+    ctx.fillText(u.isOrcKing ? 'EVIL ORC KING' : 'P1 (WASD / ARROWS)', u.x, labelY);
     ctx.restore();
   }
 }
