@@ -29,6 +29,7 @@
 
 /* Result stage (largest visual element on screen) */
 .dr-result-card {
+  flex-shrink: 0;
   background: rgba(11, 22, 44, 0.82);
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 20px;
@@ -252,8 +253,14 @@
   font-weight: 900;
 }
 
+.dr-btn-accent:disabled {
+  opacity: 0.72;
+  color: #061021;
+}
+
 /* Custom die groups */
 .dr-panel {
+  flex-shrink: 0;
   background: rgba(11, 22, 44, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 16px;
@@ -347,6 +354,7 @@
 
 /* Disclosures */
 .dr-disclosure {
+  flex-shrink: 0;
   background: rgba(11, 22, 44, 0.68);
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 16px;
