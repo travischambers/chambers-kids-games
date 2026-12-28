@@ -1,10 +1,12 @@
 export const meta = {
   id: 'quad-race',
   name: 'Quad Race',
-  icon: '🏍️',
+  icon: '🏁',
   blurb: 'Split-screen 2-player quad bike race with ramps, boosts, and smashable crates!',
   accent: '#f59e0b',
   authors: ['Rocky', 'Archie'],
+  category: 'racing',
+  order: 18,
 };
 
 const MAX_PARTICLES = 110;

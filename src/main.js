@@ -225,11 +225,134 @@ function toggleFullscreen() {
   }
 }
 
+const CATEGORIES = [
+  { id: 'all', label: 'All Games' },
+  { id: 'courses', label: 'Obstacle Courses' },
+  { id: 'racing', label: 'Races & Stunts' },
+  { id: 'battles', label: 'Battles & Sports' },
+  { id: 'studios', label: 'Creative Studios' },
+  { id: 'sandboxes', label: 'Sandboxes & Chaos' },
+];
+
+const FALLBACK_CATEGORY = {
+  basketball: 'battles',
+  'bead-boutique': 'studios',
+  'bouncing-monsters': 'sandboxes',
+  'boxing-arena': 'battles',
+  builder: 'sandboxes',
+  castle: 'battles',
+  coaster: 'sandboxes',
+  football: 'battles',
+  knockout: 'sandboxes',
+  'lava-parkour': 'courses',
+  lego: 'battles',
+  lions: 'sandboxes',
+  moto: 'racing',
+  nailsalon: 'studios',
+  'ninja-course': 'courses',
+  'quad-race': 'racing',
+  race: 'racing',
+  'sky-wipeout': 'courses',
+  'water-bottle-studio': 'studios',
+  'water-splash': 'courses',
+};
+
+function getGameCategory(meta) {
+  return meta.category || FALLBACK_CATEGORY[meta.id] || 'sandboxes';
+}
+
+let activeCategory = 'all';
+let activeCreator = 'all';
+
+function getUniqueCreators() {
+  const seen = new Set();
+  for (const { meta } of GAMES) {
+    for (const a of meta.authors || []) seen.add(a);
+  }
+  return Array.from(seen).sort();
+}
+
+function ensureFilterBar() {
+  if (!gameGrid || !gameGrid.parentNode) return;
+  let bar = document.getElementById('arcade-filter-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'arcade-filter-bar';
+    bar.className = 'filter-bar';
+    gameGrid.parentNode.insertBefore(bar, gameGrid);
+  }
+  bar.innerHTML = '';
+
+  const catRow = document.createElement('div');
+  catRow.className = 'filter-row';
+  for (const cat of CATEGORIES) {
+    const count =
+      cat.id === 'all'
+        ? GAMES.length
+        : GAMES.filter((g) => getGameCategory(g.meta) === cat.id).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'filter-pill';
+    if (activeCategory === cat.id) btn.classList.add('is-active');
+    btn.textContent = `${cat.label} (${count})`;
+    btn.addEventListener('click', () => {
+      activeCategory = cat.id;
+      buildHomeGrid();
+    });
+    catRow.appendChild(btn);
+  }
+
+  const creatorRow = document.createElement('div');
+  creatorRow.className = 'filter-row filter-row-creators';
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = 'creator-pill';
+  if (activeCreator === 'all') allBtn.classList.add('is-active');
+  allBtn.textContent = 'Everyone';
+  allBtn.addEventListener('click', () => {
+    activeCreator = 'all';
+    buildHomeGrid();
+  });
+  creatorRow.appendChild(allBtn);
+
+  for (const creator of getUniqueCreators()) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'creator-pill';
+    if (activeCreator === creator) btn.classList.add('is-active');
+    btn.textContent = creator;
+    btn.addEventListener('click', () => {
+      activeCreator = creator;
+      buildHomeGrid();
+    });
+    creatorRow.appendChild(btn);
+  }
+
+  bar.append(catRow, creatorRow);
+}
+
 function buildHomeGrid() {
   if (!gameGrid) return;
+  ensureFilterBar();
   gameGrid.innerHTML = '';
 
-  for (const { meta } of GAMES) {
+  const visible = GAMES.filter(({ meta }) => {
+    const catOk = activeCategory === 'all' || getGameCategory(meta) === activeCategory;
+    const creatorOk =
+      activeCreator === 'all' ||
+      (Array.isArray(meta.authors) && meta.authors.includes(activeCreator));
+    return catOk && creatorOk;
+  });
+
+  if (visible.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'filter-empty';
+    empty.textContent = 'No games match that filter yet — try picking Everyone or All Games!';
+    gameGrid.appendChild(empty);
+    return;
+  }
+
+  for (const { meta } of visible) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'game-tile';

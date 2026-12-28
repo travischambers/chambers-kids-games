@@ -5,6 +5,8 @@ export const meta = {
   blurb: 'Two-player ninja boxing ring with puffy gloves, flowing headbands, and bouncy ropes!',
   accent: '#ef4444',
   authors: ['Rocky', 'Archie'],
+  category: 'battles',
+  order: 19,
 };
 
 const MAX_PARTICLES = 90;

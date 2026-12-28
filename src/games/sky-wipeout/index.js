@@ -5,6 +5,8 @@ export const meta = {
   blurb: 'Split-screen sky obstacle course with giant bouncy balls and swinging bars!',
   accent: '#ec4899',
   authors: ['Archie', 'Rocky'],
+  category: 'courses',
+  order: 16,
 };
 
 const MAX_PARTICLES = 100;

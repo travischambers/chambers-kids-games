@@ -5,6 +5,8 @@ export const meta = {
   blurb: 'Split-screen parkour race over bubbling lava to the crown!',
   accent: '#fb923c',
   authors: ['Archie', 'Rocky'],
+  category: 'courses',
+  order: 14,
 };
 
 const MAX_PARTICLES = 120;

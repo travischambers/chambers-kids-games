@@ -2,9 +2,11 @@ export const meta = {
   id: 'ninja-course',
   name: 'Ninja Course',
   icon: '🤸',
-  blurb: 'Run, swing on monkey bars, and push giant blocks over to reach the trophy!',
+  blurb: 'Split-screen ninja race with dominoes, climbing walls, springs, lasers & guards!',
   accent: '#34d399',
   authors: ['Rocky', 'Archie'],
+  category: 'courses',
+  order: 15,
 };
 
 const MAX_PARTICLES = 100;
@@ -216,7 +218,7 @@ export function mount(ctx) {
     trackLength = 7400;
 
     players.forEach((p, idx) => {
-      p.x = 100 - idx * 44;
+      p.x = idx === 0 ? 150 : 38;
       p.y = floorY - p.h;
       p.vx = 0;
       p.vy = 0;

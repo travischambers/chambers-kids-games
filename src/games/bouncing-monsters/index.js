@@ -5,6 +5,8 @@ export const meta = {
   blurb: 'Wild, out-of-control bouncing monsters that bonk everything!',
   accent: '#c084fc',
   authors: ['Archie'],
+  category: 'sandboxes',
+  order: 13,
 };
 
 const MAX_MONSTERS = 36;

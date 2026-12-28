@@ -5,6 +5,8 @@ export const meta = {
   blurb: 'Split-screen water obstacle course with geysers, lily pads, and jumping fish!',
   accent: '#06b6d4',
   authors: ['Archie', 'Rocky'],
+  category: 'courses',
+  order: 17,
 };
 
 const MAX_PARTICLES = 100;
