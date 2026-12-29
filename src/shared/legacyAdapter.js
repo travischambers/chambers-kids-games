@@ -68,8 +68,29 @@ export function mountCanvasGame(ctx, opts) {
     [id]: gameState,
   };
 
+function withAbortSignal(target, signal) {
+  if (!target || !signal) return target;
+  return new Proxy(target, {
+    get(obj, prop) {
+      if (prop === 'addEventListener') {
+        return (type, listener, options) => {
+          const opts =
+            typeof options === 'boolean'
+              ? { capture: options, signal }
+              : options && typeof options === 'object'
+                ? { ...options, signal: options.signal ?? signal }
+                : { signal };
+          return obj.addEventListener(type, listener, opts);
+        };
+      }
+      const value = Reflect.get(obj, prop, obj);
+      return typeof value === 'function' ? value.bind(obj) : value;
+    },
+  });
+}
+
   if (setupInput) {
-    setupInput(ctx.canvas, adapterState);
+    setupInput(withAbortSignal(ctx.canvas, ctx.signal), adapterState, ctx.signal);
   }
 
   window.addEventListener(
