@@ -17,47 +17,14 @@ function rand(min, max) {
 }
 
 function playSound(audio, type) {
-  if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-  try {
-    const now = audio.ctx.currentTime;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    if (type === 'boost') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(180, now);
-      osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    } else if (type === 'smash') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.exponentialRampToValueAtTime(60, now + 0.12);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    } else if (type === 'jump') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(440, now + 0.14);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    } else {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.setValueAtTime(660, now + 0.1);
-      osc.frequency.setValueAtTime(880, now + 0.2);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-    }
-    osc.connect(gain);
-    gain.connect(audio.compressor);
-    osc.start(now);
-    osc.stop(now + 0.45);
-  } catch {
-    // Ignore audio glitches
+  if (type === 'boost') {
+    audio?.playTone?.({ type: 'sawtooth', freq: 180, endFreq: 520, duration: 0.24, volume: 0.09, attack: 0.02 });
+  } else if (type === 'smash') {
+    audio?.playTone?.({ type: 'square', freq: 150, endFreq: 60, duration: 0.14, volume: 0.09, attack: 0.01 });
+  } else if (type === 'jump') {
+    audio?.playTone?.({ type: 'triangle', freq: 220, endFreq: 440, duration: 0.16, volume: 0.11, attack: 0.015 });
+  } else {
+    audio?.playSequence?.([440, 660, 880], { type: 'triangle', step: 0.1, duration: 0.22, volume: 0.14, attack: 0.02 });
   }
 }
 

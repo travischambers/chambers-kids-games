@@ -34,26 +34,18 @@ function rand(min, max) {
 }
 
 function playBoing(audio, pitch = 1) {
-  if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-  try {
-    const now = audio.ctx.currentTime;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    osc.type = 'sine';
-    const base = rand(160, 320) * pitch;
-    osc.frequency.setValueAtTime(base, now);
-    osc.frequency.exponentialRampToValueAtTime(base * 2.1, now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(base * 0.7, now + 0.22);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    osc.connect(gain);
-    gain.connect(audio.compressor);
-    osc.start(now);
-    osc.stop(now + 0.25);
-  } catch {
-    // Ignore audio glitches if context isn't ready
-  }
+  const base = rand(160, 320) * pitch;
+  audio?.playTone?.({
+    type: 'sine',
+    freq: base,
+    duration: 0.24,
+    volume: 0.16,
+    attack: 0.015,
+    ramps: [
+      { freq: base * 2.1, at: 0.08 },
+      { freq: base * 0.7, at: 0.22 },
+    ],
+  });
 }
 
 function createMonster(w, h, x, y) {

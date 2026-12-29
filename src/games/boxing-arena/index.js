@@ -16,40 +16,13 @@ function rand(min, max) {
 }
 
 function playSound(audio, type) {
-  if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-  try {
-    const now = audio.ctx.currentTime;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    if (type === 'punch') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(190, now);
-      osc.frequency.exponentialRampToValueAtTime(65, now + 0.11);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    } else if (type === 'swing') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(340, now);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.07, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    } else {
-      // Boxing ring bell!
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(980, now);
-      osc.frequency.exponentialRampToValueAtTime(660, now + 0.45);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-    }
-    osc.connect(gain);
-    gain.connect(audio.compressor);
-    osc.start(now);
-    osc.stop(now + 0.5);
-  } catch {
-    // Ignore audio glitches
+  if (type === 'punch') {
+    audio?.playTone?.({ type: 'triangle', freq: 190, endFreq: 65, duration: 0.13, volume: 0.18, attack: 0.01 });
+  } else if (type === 'swing') {
+    audio?.playTone?.({ type: 'sine', freq: 340, endFreq: 180, duration: 0.09, volume: 0.07, attack: 0.01 });
+  } else {
+    // Boxing ring bell!
+    audio?.playTone?.({ type: 'sine', freq: 980, endFreq: 660, duration: 0.48, volume: 0.18, attack: 0.01 });
   }
 }
 

@@ -16,24 +16,7 @@ function rand(min, max) {
 }
 
 function playBeep(audio, freq, endFreq, dur = 0.14, vol = 0.12) {
-  if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-  try {
-    const now = audio.ctx.currentTime;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain);
-    gain.connect(audio.compressor);
-    osc.start(now);
-    osc.stop(now + dur + 0.01);
-  } catch {
-    // Ignore audio glitches
-  }
+  audio?.playTone?.({ type: 'triangle', freq, endFreq, duration: dur, volume: vol });
 }
 
 export function mount(ctx) {

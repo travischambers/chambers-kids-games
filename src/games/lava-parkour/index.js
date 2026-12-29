@@ -16,60 +16,14 @@ function rand(min, max) {
 }
 
 function playSound(audio, type) {
-  if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-  try {
-    const now = audio.ctx.currentTime;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    if (type === 'jump') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(260, now);
-      osc.frequency.exponentialRampToValueAtTime(540, now + 0.12);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } else if (type === 'bounce') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.23);
-    } else if (type === 'coin') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.setValueAtTime(990, now + 0.06);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.12, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.19);
-    } else if (type === 'win') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.setValueAtTime(554, now + 0.09);
-      osc.frequency.setValueAtTime(659, now + 0.18);
-      osc.frequency.setValueAtTime(880, now + 0.27);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.46);
-    }
-  } catch {
-    // Ignore audio errors
+  if (type === 'jump') {
+    audio?.playTone?.({ type: 'sine', freq: 260, endFreq: 540, duration: 0.14, volume: 0.14 });
+  } else if (type === 'bounce') {
+    audio?.playTone?.({ type: 'triangle', freq: 220, endFreq: 760, duration: 0.22, volume: 0.18, attack: 0.01 });
+  } else if (type === 'coin') {
+    audio?.playSequence?.([660, 990], { type: 'sine', step: 0.06, duration: 0.12, volume: 0.12, attack: 0.01 });
+  } else if (type === 'win') {
+    audio?.playSequence?.([440, 554, 659, 880], { type: 'triangle', step: 0.09, duration: 0.18, volume: 0.18, attack: 0.02 });
   }
 }
 
@@ -319,38 +273,23 @@ export function mount(ctx) {
   let musicStep = 0;
 
   function playMusicTick() {
-    if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-    if (audio.ctx.state !== 'running') return;
-    try {
-      // Compare P1 & P2 progress: further ahead = softer/smaller, behind = louder/higher!
-      const p1Pct = players[0].x / Math.max(1, goal.x);
-      const p2Pct = players[1].x / Math.max(1, goal.x);
-      const diff = Math.abs(p1Pct - p2Pct);
-      const losingRatio = Math.min(1, 0.2 + diff * 1.4);
+    // Compare P1 & P2 progress: further ahead = softer/smaller, behind = louder/higher!
+    const p1Pct = players[0].x / Math.max(1, goal.x);
+    const p2Pct = players[1].x / Math.max(1, goal.x);
+    const diff = Math.abs(p1Pct - p2Pct);
+    const losingRatio = Math.min(1, 0.2 + diff * 1.4);
 
-      const notes = [220, 261.63, 329.63, 293.66, 392.0, 329.63];
-      const baseFreq = notes[musicStep % notes.length];
-      const freq = baseFreq * (1 + losingRatio * 0.22);
-      const vol = 0.025 + losingRatio * 0.075;
+    const notes = [220, 261.63, 329.63, 293.66, 392.0, 329.63];
+    const baseFreq = notes[musicStep % notes.length];
+    const freq = baseFreq * (1 + losingRatio * 0.22);
+    const vol = 0.025 + losingRatio * 0.075;
 
-      const now = audio.ctx.currentTime;
-      const osc = audio.ctx.createOscillator();
-      const gain = audio.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.28);
-
-      musicStep += 1;
-      musicBeatTimer = Math.max(0.18, 0.48 - losingRatio * 0.26);
-    } catch {
-      // Ignore audio glitches
+    if (!audio?.playTone?.({ type: 'sine', freq, duration: 0.26, volume: vol, attack: 0.02 })) {
+      return;
     }
+
+    musicStep += 1;
+    musicBeatTimer = Math.max(0.18, 0.48 - losingRatio * 0.26);
   }
 
   function update(dt) {

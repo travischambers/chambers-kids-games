@@ -142,6 +142,11 @@ function checkGames() {
         if (/https?:\/\//i.test(line)) {
           fail(`${rel}:${lineNum} contains an external URL. Games must not load external assets or call external APIs.`);
         }
+
+        // 3. Audio seam guardrail: games must use the public Audio interface, not private Web Audio nodes
+        if (/\baudio\.(ctx|compressor|masterGain)\b/.test(line)) {
+          fail(`${rel}:${lineNum} reaches into private audio internals. Use ctx.audio.playTone() or playSequence() instead.`);
+        }
       });
     }
   }

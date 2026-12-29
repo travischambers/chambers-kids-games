@@ -117,24 +117,14 @@ export function mount(ctx) {
   const GEM_COLORS = ['#ffffff', '#f472b6', '#c084fc', '#38bdf8', '#facc15', '#5eead4'];
 
   function playPop(freq = 540) {
-    if (!audio || audio.isMuted?.() || !audio.ctx || !audio.compressor) return;
-    try {
-      const now = audio.ctx.currentTime;
-      const osc = audio.ctx.createOscillator();
-      const gain = audio.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.08);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.connect(gain);
-      gain.connect(audio.compressor);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } catch {
-      // Ignore audio errors
-    }
+    audio?.playTone?.({
+      type: 'sine',
+      freq,
+      endFreq: freq * 1.45,
+      duration: 0.11,
+      volume: 0.11,
+      attack: 0.01,
+    });
   }
 
   const root = document.createElement('div');
