@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
+import postcss from 'postcss';
 
 const ROOT = process.cwd();
 const GAMES_DIR = path.join(ROOT, 'src', 'games');
+const TESTS_ONLY = process.argv.includes('--tests-only');
 
 const errors = [];
 
@@ -24,10 +26,26 @@ function walkFiles(dir) {
   return out;
 }
 
+function checkCssSyntax(filePath) {
+  const rel = path.relative(ROOT, filePath);
+  const content = fs.readFileSync(filePath, 'utf8');
+  try {
+    postcss.parse(content, { from: rel });
+  } catch (err) {
+    const loc = err.line ? `:${err.line}${err.column ? `:${err.column}` : ''}` : '';
+    fail(`${rel}${loc} CSS syntax error: ${err.reason || err.message}`);
+  }
+}
+
 function checkGames() {
   if (!fs.existsSync(GAMES_DIR)) {
     fail('Missing src/games/ directory.');
     return;
+  }
+
+  const rootStyle = path.join(ROOT, 'src', 'style.css');
+  if (fs.existsSync(rootStyle)) {
+    checkCssSyntax(rootStyle);
   }
 
   const gameFolders = fs
@@ -87,10 +105,14 @@ function checkGames() {
       fail(`Game "${slug}" meta is missing "authors" array (first names only, e.g. ['Ava'])`);
     }
 
-    // Check all files in this game folder for isolation & safety
+    // Check all files in this game folder for isolation, safety, and CSS syntax
     const files = walkFiles(gameDir);
     for (const filePath of files) {
       const rel = path.relative(ROOT, filePath);
+      if (filePath.endsWith('.css')) {
+        checkCssSyntax(filePath);
+      }
+
       const content = fs.readFileSync(filePath, 'utf8');
       const lines = content.split('\n');
 
@@ -126,6 +148,28 @@ function checkGames() {
   console.log(`Checked ${gameFolders.length} games in src/games/ (${gameFolders.join(', ')})`);
 }
 
+function runGameTests() {
+  if (!fs.existsSync(GAMES_DIR)) return;
+  const testFiles = walkFiles(GAMES_DIR)
+    .filter((f) => /\.test\.(js|mjs)$/.test(f))
+    .sort();
+
+  if (testFiles.length === 0) {
+    console.log('No game unit tests found.');
+    return;
+  }
+
+  console.log(`Running ${testFiles.length} game test suite(s)...`);
+  for (const testFile of testFiles) {
+    const rel = path.relative(ROOT, testFile);
+    try {
+      execFileSync(process.execPath, [testFile], { stdio: 'inherit', cwd: ROOT });
+    } catch {
+      fail(`Unit test suite failed: ${rel}`);
+    }
+  }
+}
+
 function checkBuild() {
   console.log('Running production build (vite build)...');
   try {
@@ -135,9 +179,16 @@ function checkBuild() {
   }
 }
 
-checkGames();
-if (errors.length === 0) {
-  checkBuild();
+if (TESTS_ONLY) {
+  runGameTests();
+} else {
+  checkGames();
+  if (errors.length === 0) {
+    runGameTests();
+  }
+  if (errors.length === 0) {
+    checkBuild();
+  }
 }
 
 if (errors.length > 0) {
@@ -148,4 +199,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('\n✅ All game checks and production build passed!');
+console.log(TESTS_ONLY ? '\n✅ All game unit tests passed!' : '\n✅ All game checks, unit tests, and production build passed!');
