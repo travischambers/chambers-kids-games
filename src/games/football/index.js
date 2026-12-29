@@ -15,6 +15,7 @@ export const meta = {
   blurb: '11v11 stadium action with spiral passes and kickoffs.',
   accent: '#22c55e',
   authors: ['Rocky'],
+  category: 'battles',
   order: 4,
 };
 

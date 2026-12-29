@@ -16,6 +16,7 @@ export const meta = {
   blurb: '2D block-building sandbox with a pink castle and animals.',
   accent: '#f472b6',
   authors: ['Family'],
+  category: 'sandboxes',
   order: 9,
 };
 

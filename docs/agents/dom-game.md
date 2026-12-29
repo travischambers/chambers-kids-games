@@ -4,7 +4,7 @@ Reference for non-canvas games (party games, utilities, UI studios) under `src/g
 
 ## Mount Pattern
 
-Hide the Arcade's default canvas on mount and restore it on destroy:
+Set `surface: 'dom'` in `meta` so the Arcade mounts your DOM root directly without creating a canvas or running a 60fps animation loop:
 
 ```js
 export const meta = {
@@ -15,13 +15,11 @@ export const meta = {
   accent: '#38bdf8',
   authors: ['Family'],  // first names only
   category: 'battles',  // courses | racing | battles | studios | sandboxes
+  surface: 'dom',       // skips canvas creation and idle rAF loop
   order: 24,
 };
 
 export function mount(ctx) {
-  const prevDisplay = ctx.canvas.style.display;
-  ctx.canvas.style.display = 'none';
-
   const root = document.createElement('div');
   root.className = 'mg-root';
   ctx.container.appendChild(root);
@@ -31,7 +29,6 @@ export function mount(ctx) {
     reset() { /* reset game state */ },
     destroy() {
       root.remove();
-      ctx.canvas.style.display = prevDisplay;
     },
   };
 }
@@ -47,4 +44,4 @@ export function mount(ctx) {
 
 - Place pure game logic tests in `src/games/<slug>/logic.test.js`.
 - Use `node:assert/strict` (not `node:test`) so suites run on Node 16+.
-- `npm test` and `npm run verify` auto-discover and run every `src/games/*/*.test.{js,mjs}`.
+- `npm test` and `npm run verify` auto-discover and run every `src/**/*.test.{js,mjs}`.

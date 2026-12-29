@@ -27,6 +27,7 @@ export const meta = {
   accent: '#38bdf8',
   authors: ['Family'],
   category: 'battles',
+  surface: 'dom',
   order: 23,
 };
 
@@ -60,8 +61,6 @@ function makeButton(label, className, onClick, attrs = {}) {
 
 export function mount(ctx) {
   const { container, signal } = ctx;
-  const prevCanvasDisplay = ctx.canvas.style.display;
-  ctx.canvas.style.display = 'none';
 
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
@@ -1206,7 +1205,6 @@ export function mount(ctx) {
     destroy() {
       clearTimeout(revealTimer);
       root.remove();
-      ctx.canvas.style.display = prevCanvasDisplay;
     },
   };
 }

@@ -6,6 +6,7 @@ export const meta = {
   accent: '#f472b6',
   authors: ['Stella'],
   category: 'studios',
+  surface: 'dom',
   order: 20,
 };
 
@@ -84,10 +85,6 @@ function rand(min, max) {
 export function mount(ctx) {
   const container = ctx.container;
   const audio = ctx.audio;
-
-  // Hide the default canvas so our crisp interactive DOM/SVG studio shines!
-  const prevCanvasDisplay = ctx.canvas.style.display;
-  ctx.canvas.style.display = 'none';
 
   const state = {
     shape: 'stanley',
@@ -1395,7 +1392,6 @@ export function mount(ctx) {
     reset,
     destroy() {
       root.remove();
-      ctx.canvas.style.display = prevCanvasDisplay;
     },
   };
 }

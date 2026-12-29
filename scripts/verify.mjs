@@ -106,6 +106,21 @@ function checkGames() {
       fail(`Game "${slug}" meta is missing "authors" array (first names only, e.g. ['Ava'])`);
     }
 
+    const metaBlockMatch = indexSrc.match(/export\s+(?:const|let|var)\s+meta\s*=\s*\{([\s\S]*?)\};/);
+    const metaBlock = metaBlockMatch ? metaBlockMatch[1] : indexSrc;
+    const categoryMatch = metaBlock.match(/\bcategory\s*:\s*['"]([^'"]+)['"]/);
+    const validCategories = ['courses', 'racing', 'battles', 'studios', 'sandboxes'];
+    if (!categoryMatch) {
+      fail(`Game "${slug}" meta is missing "category" (${validCategories.join(' | ')})`);
+    } else if (!validCategories.includes(categoryMatch[1])) {
+      fail(`Game "${slug}" meta.category ("${categoryMatch[1]}") must be one of: ${validCategories.join(', ')}`);
+    }
+
+    const surfaceMatch = metaBlock.match(/\bsurface\s*:\s*['"]([^'"]+)['"]/);
+    if (surfaceMatch && !['canvas', 'dom'].includes(surfaceMatch[1])) {
+      fail(`Game "${slug}" meta.surface ("${surfaceMatch[1]}") must be "canvas" or "dom"`);
+    }
+
     // Check all files in this game folder for isolation, safety, and CSS syntax
     const files = walkFiles(gameDir);
     for (const filePath of files) {

@@ -29,6 +29,7 @@ export const meta = {
   accent: '#38bdf8',
   authors: ['Family'],
   category: 'sandboxes',
+  surface: 'dom',
   order: 22,
 };
 
@@ -161,8 +162,6 @@ function createDieSvg(sides, value, size = 76, { isPlaceholder = false, kept = f
 
 export function mount(ctx) {
   const { container, signal } = ctx;
-  const prevCanvasDisplay = ctx.canvas.style.display;
-  ctx.canvas.style.display = 'none';
 
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
@@ -974,7 +973,6 @@ export function mount(ctx) {
         rollTimer = null;
       }
       root.remove();
-      ctx.canvas.style.display = prevCanvasDisplay;
     },
   };
 }

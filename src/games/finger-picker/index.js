@@ -12,6 +12,7 @@ export const meta = {
   accent: '#38bdf8',
   authors: ['Family'],
   category: 'sandboxes',
+  surface: 'dom',
   order: 21,
 };
 
@@ -113,8 +114,6 @@ function drawRoundedRect(c, x, y, w, h, r) {
 
 export function mount(ctx) {
   const { container, signal } = ctx;
-  const prevCanvasDisplay = ctx.canvas.style.display;
-  ctx.canvas.style.display = 'none';
 
   const supportsVibration = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
   const prefersReducedMotion =
@@ -696,7 +695,6 @@ export function mount(ctx) {
       }
       machine.destroy();
       root.remove();
-      ctx.canvas.style.display = prevCanvasDisplay;
     },
   };
 }

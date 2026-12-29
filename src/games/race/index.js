@@ -5,6 +5,7 @@ export const meta = {
   blurb: 'Customize your car and hold the gas to blast around a figure-8 track!',
   accent: '#ff4fa3',
   authors: ['Rocky'],
+  category: 'racing',
   order: 5,
 };
 

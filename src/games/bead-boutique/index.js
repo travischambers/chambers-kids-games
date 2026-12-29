@@ -9,6 +9,7 @@ export const meta = {
   blurb: 'Pick yarn or beaded bracelets, add beads, tiny stickers, charms, and try it on!',
   accent: '#f472b6',
   authors: ['Ava', 'Archie'],
+  category: 'studios',
   order: 12,
 };
 

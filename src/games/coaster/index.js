@@ -15,6 +15,7 @@ export const meta = {
   blurb: 'Reshape hills, blast through 3 loops, and crank the speed bar.',
   accent: '#facc15',
   authors: ['Family'],
+  category: 'sandboxes',
   order: 6,
 };
 

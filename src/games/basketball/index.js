@@ -15,6 +15,7 @@ export const meta = {
   blurb: 'Dribble, pass, and launch high-arc slam dunks in 1v1 hoops.',
   accent: '#fb923c',
   authors: ['Rocky'],
+  category: 'battles',
   order: 3,
 };
 

@@ -15,6 +15,7 @@ export const meta = {
   blurb: 'Defend the snowy pass with hero knights and friendly giants.',
   accent: '#60a5fa',
   authors: ['Rocky', 'Archie'],
+  category: 'battles',
   order: 8,
 };
 

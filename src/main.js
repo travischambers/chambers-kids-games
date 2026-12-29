@@ -1,6 +1,15 @@
 const FIXED_DT_MS = 1000 / 60;
 const MAX_SUB_STEPS = 4;
 import { audio } from './shared/audio.js';
+import {
+  CATEGORIES,
+  buildCatalog,
+  filterGames,
+  getCategoryCounts,
+  getGameSurface,
+  getUniqueCreators,
+  resolveGameIdFromSearch,
+} from './arcade/catalog.js';
 
 /**
  * Auto-discover every Game module in src/games/<slug>/index.js.
@@ -8,26 +17,9 @@ import { audio } from './shared/audio.js';
  */
 const discoveredModules = import.meta.glob('./games/*/index.js', { eager: true });
 
-const GAMES = Object.entries(discoveredModules)
-  .map(([path, mod]) => {
-    if (!mod?.meta?.id || typeof mod.mount !== 'function') {
-      console.warn(`[Arcade] Skipping invalid game module at ${path}`);
-      return null;
-    }
-    return {
-      meta: mod.meta,
-      mount: mod.mount,
-    };
-  })
-  .filter(Boolean)
-  .sort((a, b) => {
-    const orderA = a.meta.order ?? 100;
-    const orderB = b.meta.order ?? 100;
-    if (orderA !== orderB) return orderA - orderB;
-    return a.meta.name.localeCompare(b.meta.name);
-  });
-
-const GAMES_BY_ID = new Map(GAMES.map((g) => [g.meta.id, g]));
+const { games: GAMES, byId: GAMES_BY_ID } = buildCatalog(discoveredModules, {
+  onInvalid: (path) => console.warn(`[Arcade] Skipping invalid game module at ${path}`),
+});
 
 const gameStage = document.getElementById('game-stage');
 const homeScreen = document.getElementById('home-screen');
@@ -93,7 +85,57 @@ function hideCrash() {
   crashScreen?.classList.add('is-hidden');
 }
 
+function stopLoop() {
+  if (arcade.rafId !== null) {
+    cancelAnimationFrame(arcade.rafId);
+    arcade.rafId = null;
+  }
+}
+
+function startLoop() {
+  if (arcade.rafId !== null) return;
+  arcade.lastFrameTime = performance.now();
+  function frame(now) {
+    arcade.rafId = null;
+    if (!arcade.activeInstance) return;
+
+    const rawDtMs = Math.min(50, Math.max(0, now - arcade.lastFrameTime));
+    arcade.lastFrameTime = now;
+
+    if (!arcade.paused && typeof arcade.activeInstance.update === 'function') {
+      arcade.accumulatorMs += rawDtMs;
+      const fixedDtSec = FIXED_DT_MS / 1000;
+      let steps = 0;
+
+      while (arcade.accumulatorMs >= FIXED_DT_MS && steps < MAX_SUB_STEPS) {
+        try {
+          arcade.activeInstance.update(fixedDtSec);
+        } catch (err) {
+          showCrash(arcade.activeGame, err);
+          return;
+        }
+        arcade.accumulatorMs -= FIXED_DT_MS;
+        steps++;
+      }
+    }
+
+    if (arcade.activeInstance && typeof arcade.activeInstance.render === 'function' && arcade.activeDrawCtx) {
+      try {
+        arcade.activeDrawCtx.setTransform(arcade.dpr, 0, 0, arcade.dpr, 0, 0);
+        arcade.activeInstance.render(arcade.activeDrawCtx);
+      } catch (err) {
+        showCrash(arcade.activeGame, err);
+        return;
+      }
+    }
+
+    arcade.rafId = requestAnimationFrame(frame);
+  }
+  arcade.rafId = requestAnimationFrame(frame);
+}
+
 function unmountActiveGame() {
+  stopLoop();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
@@ -146,12 +188,17 @@ function launchGame(id, updateUrl = true) {
   }
 
   const abortController = new AbortController();
-  const canvas = document.createElement('canvas');
-  canvas.className = 'game-canvas';
-  canvas.setAttribute('aria-label', `${entry.meta.name} canvas`);
-  gameStage.appendChild(canvas);
+  const surface = getGameSurface(entry.meta);
+  let canvas = null;
+  let drawCtx = null;
 
-  const drawCtx = canvas.getContext('2d');
+  if (surface === 'canvas') {
+    canvas = document.createElement('canvas');
+    canvas.className = 'game-canvas';
+    canvas.setAttribute('aria-label', `${entry.meta.name} canvas`);
+    gameStage.appendChild(canvas);
+    drawCtx = canvas.getContext('2d');
+  }
   sizeCanvas(canvas, drawCtx);
 
   arcade.activeId = id;
@@ -173,6 +220,12 @@ function launchGame(id, updateUrl = true) {
       onExit: () => openHome(true),
     });
     arcade.activeInstance = instance || {};
+    if (
+      typeof arcade.activeInstance.update === 'function' ||
+      typeof arcade.activeInstance.render === 'function'
+    ) {
+      startLoop();
+    }
   } catch (err) {
     showCrash(entry, err);
   }
@@ -226,52 +279,8 @@ function toggleFullscreen() {
   }
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'All Games' },
-  { id: 'courses', label: 'Obstacle Courses' },
-  { id: 'racing', label: 'Races & Stunts' },
-  { id: 'battles', label: 'Battles & Sports' },
-  { id: 'studios', label: 'Creative Studios' },
-  { id: 'sandboxes', label: 'Sandboxes & Chaos' },
-];
-
-const FALLBACK_CATEGORY = {
-  basketball: 'battles',
-  'bead-boutique': 'studios',
-  'bouncing-monsters': 'sandboxes',
-  'boxing-arena': 'battles',
-  builder: 'sandboxes',
-  castle: 'battles',
-  coaster: 'sandboxes',
-  football: 'battles',
-  knockout: 'sandboxes',
-  'lava-parkour': 'courses',
-  lego: 'battles',
-  lions: 'sandboxes',
-  moto: 'racing',
-  nailsalon: 'studios',
-  'ninja-course': 'courses',
-  'quad-race': 'racing',
-  race: 'racing',
-  'sky-wipeout': 'courses',
-  'water-bottle-studio': 'studios',
-  'water-splash': 'courses',
-};
-
-function getGameCategory(meta) {
-  return meta.category || FALLBACK_CATEGORY[meta.id] || 'sandboxes';
-}
-
 let activeCategory = 'all';
 let activeCreator = 'all';
-
-function getUniqueCreators() {
-  const seen = new Set();
-  for (const { meta } of GAMES) {
-    for (const a of meta.authors || []) seen.add(a);
-  }
-  return Array.from(seen).sort();
-}
 
 function ensureFilterBar() {
   if (!gameGrid || !gameGrid.parentNode) return;
@@ -284,13 +293,11 @@ function ensureFilterBar() {
   }
   bar.innerHTML = '';
 
+  const counts = getCategoryCounts(GAMES);
   const catRow = document.createElement('div');
   catRow.className = 'filter-row';
   for (const cat of CATEGORIES) {
-    const count =
-      cat.id === 'all'
-        ? GAMES.length
-        : GAMES.filter((g) => getGameCategory(g.meta) === cat.id).length;
+    const count = counts[cat.id] || 0;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'filter-pill';
@@ -316,7 +323,7 @@ function ensureFilterBar() {
   });
   creatorRow.appendChild(allBtn);
 
-  for (const creator of getUniqueCreators()) {
+  for (const creator of getUniqueCreators(GAMES)) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'creator-pill';
@@ -337,13 +344,7 @@ function buildHomeGrid() {
   ensureFilterBar();
   gameGrid.innerHTML = '';
 
-  const visible = GAMES.filter(({ meta }) => {
-    const catOk = activeCategory === 'all' || getGameCategory(meta) === activeCategory;
-    const creatorOk =
-      activeCreator === 'all' ||
-      (Array.isArray(meta.authors) && meta.authors.includes(activeCreator));
-    return catOk && creatorOk;
-  });
+  const visible = filterGames(GAMES, { category: activeCategory, creator: activeCreator });
 
   if (visible.length === 0) {
     const empty = document.createElement('div');
@@ -557,59 +558,20 @@ function init() {
   });
 
   window.addEventListener('popstate', () => {
-    const g = new URLSearchParams(window.location.search).get('game');
-    if (g && g !== 'home' && GAMES_BY_ID.has(g)) {
+    const g = resolveGameIdFromSearch(window.location.search, GAMES_BY_ID);
+    if (g) {
       launchGame(g, false);
     } else {
       openHome(false);
     }
   });
 
-  const urlGame = new URLSearchParams(window.location.search).get('game');
-  if (urlGame && urlGame !== 'home' && GAMES_BY_ID.has(urlGame)) {
+  const urlGame = resolveGameIdFromSearch(window.location.search, GAMES_BY_ID);
+  if (urlGame) {
     launchGame(urlGame, false);
   } else {
     openHome(false);
   }
-
-  arcade.lastFrameTime = performance.now();
-  function frame(now) {
-    const rawDtMs = Math.min(50, Math.max(0, now - arcade.lastFrameTime));
-    arcade.lastFrameTime = now;
-
-    if (arcade.activeInstance) {
-      if (!arcade.paused && typeof arcade.activeInstance.update === 'function') {
-        arcade.accumulatorMs += rawDtMs;
-        const fixedDtMs = FIXED_DT_MS;
-        const fixedDtSec = fixedDtMs / 1000;
-        let steps = 0;
-
-        while (arcade.accumulatorMs >= fixedDtMs && steps < MAX_SUB_STEPS) {
-          try {
-            arcade.activeInstance.update(fixedDtSec);
-          } catch (err) {
-            showCrash(arcade.activeGame, err);
-            break;
-          }
-          arcade.accumulatorMs -= fixedDtMs;
-          steps++;
-        }
-      }
-
-      if (arcade.activeInstance && typeof arcade.activeInstance.render === 'function' && arcade.activeDrawCtx) {
-        try {
-          arcade.activeDrawCtx.setTransform(arcade.dpr, 0, 0, arcade.dpr, 0, 0);
-          arcade.activeInstance.render(arcade.activeDrawCtx);
-        } catch (err) {
-          showCrash(arcade.activeGame, err);
-        }
-      }
-    }
-
-    arcade.rafId = requestAnimationFrame(frame);
-  }
-
-  arcade.rafId = requestAnimationFrame(frame);
 }
 
 init();

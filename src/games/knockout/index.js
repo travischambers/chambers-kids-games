@@ -28,6 +28,7 @@ export const meta = {
   blurb: 'The original bouncing ball and family nameplate knockout arena.',
   accent: '#38bdf8',
   authors: ['Family'],
+  category: 'sandboxes',
   order: 2,
 };
 

@@ -15,6 +15,7 @@ export const meta = {
   blurb: 'Two-player savanna hunt chasing scurrying farm animals.',
   accent: '#a3e635',
   authors: ['Rocky', 'Archie'],
+  category: 'sandboxes',
   order: 10,
 };
 

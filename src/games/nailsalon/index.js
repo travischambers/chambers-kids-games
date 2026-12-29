@@ -14,6 +14,7 @@ export const meta = {
   blurb: 'Base coat, polish, top coat, UV dryer, stickers, hair & makeup!',
   accent: '#ec4899',
   authors: ['Ava', 'Stella'],
+  category: 'studios',
   order: 11,
 };
 
