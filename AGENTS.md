@@ -12,6 +12,7 @@ See `GLOSSARY.md` for canonical terms (`Arcade`, `Game`, `Creator`, `Remix`, `Ch
 ## Game Module & Safety Guardrails
 
 - Every **Game** lives in `src/games/<slug>/index.js` (auto-discovered via `import.meta.glob`, routed at `/?game=<slug>`) and exports `meta` and `mount(ctx)`. Attach `window`/`document` listeners with `{ signal: ctx.signal }`.
+- Follow `docs/agents/game-craft.md` for skill depth, game feel, and replayability when building or upgrading Games.
 - For non-canvas/DOM games, read `docs/agents/dom-game.md` before writing UI or tests.
 - **Automated checks**: Run `npm run verify` to enforce module contracts, cross-game isolation, offline safety (no network APIs or `http(s)://` URLs), CSS syntax, all `src/games/*/*.test.{js,mjs}` unit tests, and `vite build`.
 - **Ownership & Remixing**: Never silently overwrite another Creator's Game. Suggest a **Remix** copy unless the author agrees.
@@ -31,6 +32,7 @@ See `GLOSSARY.md` for canonical terms (`Arcade`, `Game`, `Creator`, `Remix`, `Ch
 ## Agent Skills & Docs
 
 - **Voice-first Creator loop**: `docs/agents/voice-loop.md`
+- **Game craft & skill depth**: `docs/agents/game-craft.md`
 - **DOM-based games & unit tests**: `docs/agents/dom-game.md`
 - **Issue tracker**: Local markdown files under `.scratch/<feature>/` — see `docs/agents/issue-tracker.md`.
 - **Triage labels**: `docs/agents/triage-labels.md`
