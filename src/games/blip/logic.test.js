@@ -31,14 +31,7 @@ function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-function createMemoryStorage() {
-  const map = new Map();
-  return {
-    getItem: (k) => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => map.set(k, String(v)),
-    removeItem: (k) => map.delete(k),
-  };
-}
+import { createMemoryStorage } from '../../shared/storage.js';
 
 function playThroughPeek(state, rng) {
   let s = state;

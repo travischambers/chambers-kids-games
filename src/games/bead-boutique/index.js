@@ -1,6 +1,7 @@
 import './style.css';
 import hawaiiBg from './hawaii-sunset.jpg';
 import dinoBg from './dino-mountains.jpg';
+import { createJsonStore } from '../../shared/storage.js';
 
 export const meta = {
   id: 'bead-boutique',
@@ -255,24 +256,17 @@ const ARCHIE_INSPIRATIONS = [
 function getUniqueDailyInspiration(profile) {
   const list = profile === 'archie' ? ARCHIE_INSPIRATIONS : AVA_INSPIRATIONS;
   const today = new Date().toISOString().slice(0, 10);
-  const key = `bb_inspired_${profile}_${today}`;
-  let used = [];
-  try {
-    used = JSON.parse(localStorage.getItem(key) || '[]');
-    if (!Array.isArray(used)) used = [];
-  } catch {
-    used = [];
-  }
+  const dailyStore = createJsonStore(`bb_inspired_${profile}_${today}`, {
+    defaultValue: () => [],
+    sanitize: (val) => (Array.isArray(val) ? val : []),
+  });
+  const used = dailyStore.load();
   const available = list.map((_, idx) => idx).filter((idx) => !used.includes(idx));
   let chosenIdx;
   if (available.length > 0) {
     chosenIdx = available[Math.floor(Math.random() * available.length)];
     used.push(chosenIdx);
-    try {
-      localStorage.setItem(key, JSON.stringify(used));
-    } catch {
-      // ignore storage errors
-    }
+    dailyStore.save(used);
     return list[chosenIdx];
   }
   // If every curated idea was already shown today, generate a brand-new combo!
@@ -312,23 +306,17 @@ const CHAR_ACCESSORIES = [
   { id: 'bow', label: 'Bow', icon: '🎀' },
 ];
 
-const SAVED_STORAGE_KEY = 'bb_saved_bracelets_v1';
+const savedBraceletsStore = createJsonStore('bb_saved_bracelets_v1', {
+  defaultValue: () => [],
+  sanitize: (data) => (Array.isArray(data) ? data : []),
+});
 
 function loadSavedBracelets() {
-  try {
-    const data = JSON.parse(localStorage.getItem(SAVED_STORAGE_KEY) || '[]');
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
+  return savedBraceletsStore.load();
 }
 
 function storeSavedBracelets(list) {
-  try {
-    localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // ignore storage quota errors
-  }
+  savedBraceletsStore.save(list);
 }
 
 function defaultState() {

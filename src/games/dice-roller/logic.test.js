@@ -28,13 +28,7 @@ function sequenceDrawer(seq) {
   };
 }
 
-function createMemoryStorage(initial = {}) {
-  const map = new Map(Object.entries(initial));
-  return {
-    getItem: (k) => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => { map.set(k, String(v)); },
-  };
-}
+import { createMemoryStorage } from '../../shared/storage.js';
 
 test('Default config is 1d6, sum, modifier 0 and quick rolls clear scoring/modifier', () => {
   const def = createDefaultConfig();

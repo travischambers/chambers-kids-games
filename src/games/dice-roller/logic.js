@@ -3,6 +3,8 @@
  * Separates validation, rolling, scoring, formatting, favorites, and history.
  */
 
+import { createJsonStore } from '../../shared/storage.js';
+
 export const STANDARD_SIDES = Object.freeze([4, 6, 8, 10, 12, 20]);
 export const MIN_SIDES = 4;
 export const MAX_SIDES = 20;
@@ -342,16 +344,9 @@ export function summarizeFaces(faces) {
   return result;
 }
 
-/**
- * Safe favorites storage helpers that survive unavailable or corrupt localStorage.
- */
-export function loadFavorites(storage) {
-  try {
-    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
-    if (!store) return [];
-    const raw = store.getItem(FAVORITES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
+const favoritesStore = createJsonStore(FAVORITES_STORAGE_KEY, {
+  defaultValue: () => [],
+  sanitize: (parsed) => {
     if (!Array.isArray(parsed)) return [];
     const valid = [];
     for (const item of parsed) {
@@ -367,18 +362,13 @@ export function loadFavorites(storage) {
       });
     }
     return valid;
-  } catch {
-    return [];
-  }
+  },
+});
+
+export function loadFavorites(storage) {
+  return favoritesStore.load(storage);
 }
 
 export function saveFavorites(favorites, storage) {
-  try {
-    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
-    if (!store) return false;
-    store.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-    return true;
-  } catch {
-    return false;
-  }
+  return favoritesStore.save(favorites, storage);
 }

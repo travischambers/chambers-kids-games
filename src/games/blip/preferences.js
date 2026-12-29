@@ -54,52 +54,25 @@ export function sanitizePreferences(raw, allCategoryIds = []) {
   };
 }
 
-function resolveStorage(storage) {
-  if (storage) return storage;
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage;
-    }
-  } catch {
-    return null;
-  }
-  return null;
+import { createJsonStore } from '../../shared/storage.js';
+
+function getStore(allCategoryIds) {
+  return createJsonStore(PREFS_KEY, {
+    defaultValue: () => createDefaultPreferences(allCategoryIds),
+    sanitize: (raw) => sanitizePreferences(raw, allCategoryIds),
+  });
 }
 
 export function loadPreferences(allCategoryIds = [], storage = null) {
-  const s = resolveStorage(storage);
-  if (!s) return createDefaultPreferences(allCategoryIds);
-  try {
-    const rawText = s.getItem(PREFS_KEY);
-    if (!rawText) return createDefaultPreferences(allCategoryIds);
-    const parsed = JSON.parse(rawText);
-    return sanitizePreferences(parsed, allCategoryIds);
-  } catch {
-    return createDefaultPreferences(allCategoryIds);
-  }
+  return getStore(allCategoryIds).load(storage);
 }
 
 export function savePreferences(prefs, allCategoryIds = [], storage = null) {
   const clean = sanitizePreferences(prefs, allCategoryIds);
-  const s = resolveStorage(storage);
-  if (!s) return clean;
-  try {
-    s.setItem(PREFS_KEY, JSON.stringify(clean));
-  } catch {
-    // Ignore storage quota or private browsing errors
-  }
+  getStore(allCategoryIds).save(clean, storage);
   return clean;
 }
 
 export function resetPreferences(allCategoryIds = [], storage = null) {
-  const defaults = createDefaultPreferences(allCategoryIds);
-  const s = resolveStorage(storage);
-  if (s) {
-    try {
-      s.removeItem(PREFS_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-  }
-  return defaults;
+  return getStore(allCategoryIds).reset(storage);
 }

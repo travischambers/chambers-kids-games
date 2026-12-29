@@ -1,6 +1,7 @@
 const FIXED_DT_MS = 1000 / 60;
 const MAX_SUB_STEPS = 4;
 import { audio } from './shared/audio.js';
+import { readString, writeString } from './shared/storage.js';
 import {
   CATEGORIES,
   buildCatalog,
@@ -433,25 +434,15 @@ function setupHomeCustomizer() {
   const titleEl = document.getElementById('home-title');
   if (!colorWrap || !fontWrap || !homeScreen) return;
 
-  let activeTheme = 'navy';
-  let activeFont = 'clean';
-  try {
-    activeTheme = localStorage.getItem('ckg_home_theme') || 'navy';
-    activeFont = localStorage.getItem('ckg_home_font') || 'clean';
-  } catch {
-    // ignore storage errors
-  }
+  let activeTheme = readString('ckg_home_theme', 'navy');
+  let activeFont = readString('ckg_home_font', 'clean');
 
   function applyTheme(id) {
     const theme = HOME_THEMES.find((t) => t.id === id) || HOME_THEMES[0];
     activeTheme = theme.id;
     homeScreen.style.background = theme.bg;
     homeScreen.classList.toggle('is-light', theme.light);
-    try {
-      localStorage.setItem('ckg_home_theme', theme.id);
-    } catch {
-      // ignore storage errors
-    }
+    writeString('ckg_home_theme', theme.id);
     colorWrap.querySelectorAll('.home-color-dot').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.themeId === theme.id);
     });
@@ -461,11 +452,7 @@ function setupHomeCustomizer() {
     const font = HOME_FONTS.find((f) => f.id === id) || HOME_FONTS[0];
     activeFont = font.id;
     if (titleEl) titleEl.style.fontFamily = font.family;
-    try {
-      localStorage.setItem('ckg_home_font', font.id);
-    } catch {
-      // ignore storage errors
-    }
+    writeString('ckg_home_font', font.id);
     fontWrap.querySelectorAll('.home-font-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.fontId === font.id);
     });
