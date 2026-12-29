@@ -1,4 +1,12 @@
-import { CONFIG } from './config.js';
+const EFFECT_DEFAULTS = {
+  pulseColor: 'rgba(255, 110, 185, 0.92)',
+  maxPulses: 24,
+  pulseDuration: 0.42,
+  pulseMaxRadius: 72,
+  wallFlashDuration: 0.28,
+  wallFlashSpread: 90,
+  maxParticles: 400,
+};
 
 /**
  * Visual effects manager: wall impact pulses, expanding rings, and future effects.
@@ -24,20 +32,20 @@ export function clearEffects(effects) {
 /**
  * Spawn a subtle glowing pulse ring and illuminated wall segment on impact.
  */
-export function spawnImpactPulse(effects, x, y, wallSide, intensity = 1, color = CONFIG.colors.pulseColor) {
+export function spawnImpactPulse(effects, x, y, wallSide, intensity = 1, color = EFFECT_DEFAULTS.pulseColor) {
   const clamped = Math.max(0.35, Math.min(1.5, intensity));
 
   effects.pulses.push({
     x,
     y,
     age: 0,
-    duration: CONFIG.effects.pulseDuration,
-    maxRadius: CONFIG.effects.pulseMaxRadius * (0.7 + clamped * 0.45),
+    duration: EFFECT_DEFAULTS.pulseDuration,
+    maxRadius: EFFECT_DEFAULTS.pulseMaxRadius * (0.7 + clamped * 0.45),
     intensity: clamped,
     color,
   });
 
-  if (effects.pulses.length > CONFIG.effects.maxPulses) {
+  if (effects.pulses.length > EFFECT_DEFAULTS.maxPulses) {
     effects.pulses.shift();
   }
 
@@ -47,13 +55,13 @@ export function spawnImpactPulse(effects, x, y, wallSide, intensity = 1, color =
       y,
       side: wallSide,
       age: 0,
-      duration: CONFIG.effects.wallFlashDuration,
-      spread: CONFIG.effects.wallFlashSpread * (0.75 + clamped * 0.45),
+      duration: EFFECT_DEFAULTS.wallFlashDuration,
+      spread: EFFECT_DEFAULTS.wallFlashSpread * (0.75 + clamped * 0.45),
       intensity: clamped,
       color,
     });
 
-    if (effects.wallFlashes.length > CONFIG.effects.maxPulses) {
+    if (effects.wallFlashes.length > EFFECT_DEFAULTS.maxPulses) {
       effects.wallFlashes.shift();
     }
   }
@@ -61,7 +69,7 @@ export function spawnImpactPulse(effects, x, y, wallSide, intensity = 1, color =
 
 export function spawnBurst(effects, x, y, color = '#ff4fa3', count = 18) {
   for (let i = 0; i < count; i++) {
-    if (effects.particles.length >= CONFIG.limits.maxParticles) {
+    if (effects.particles.length >= EFFECT_DEFAULTS.maxParticles) {
       effects.particles.shift();
     }
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
@@ -101,7 +109,7 @@ export function spawnExplosion(effects, x, y, color = '#ff4fa3') {
   const palette = [color, '#ff4fa3', '#ffd166', '#ff6b35', '#ffffff'];
   const count = 48;
   for (let i = 0; i < count; i++) {
-    if (effects.particles.length >= CONFIG.limits.maxParticles) {
+    if (effects.particles.length >= EFFECT_DEFAULTS.maxParticles) {
       effects.particles.shift();
     }
     const angle = Math.random() * Math.PI * 2;

@@ -1,4 +1,5 @@
-import { CONFIG } from './shared/config.js';
+const FIXED_DT_MS = 1000 / 60;
+const MAX_SUB_STEPS = 4;
 import { audio } from './shared/audio.js';
 
 /**
@@ -579,11 +580,11 @@ function init() {
     if (arcade.activeInstance) {
       if (!arcade.paused && typeof arcade.activeInstance.update === 'function') {
         arcade.accumulatorMs += rawDtMs;
-        const fixedDtMs = CONFIG.physics.fixedDt;
+        const fixedDtMs = FIXED_DT_MS;
         const fixedDtSec = fixedDtMs / 1000;
         let steps = 0;
 
-        while (arcade.accumulatorMs >= fixedDtMs && steps < CONFIG.physics.maxSubSteps) {
+        while (arcade.accumulatorMs >= fixedDtMs && steps < MAX_SUB_STEPS) {
           try {
             arcade.activeInstance.update(fixedDtSec);
           } catch (err) {

@@ -1,4 +1,10 @@
-import { CONFIG } from './config.js';
+const AUDIO_DEFAULTS = {
+  enabled: true,
+  masterVolume: 0.42,
+  minBounceIntervalMs: 35,
+  baseFrequency: 240,
+  maxFrequency: 460,
+};
 
 /**
  * Procedural Web Audio synthesizer with comfortable volume limiting.
@@ -8,7 +14,7 @@ class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.compressor = null;
-    this.muted = !CONFIG.audio.enabled;
+    this.muted = !AUDIO_DEFAULTS.enabled;
     this.lastBounceTime = 0;
   }
 
@@ -26,7 +32,7 @@ class AudioEngine {
       this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(this.muted ? 0 : CONFIG.audio.masterVolume, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : AUDIO_DEFAULTS.masterVolume, this.ctx.currentTime);
 
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
@@ -42,7 +48,7 @@ class AudioEngine {
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : CONFIG.audio.masterVolume, now, 0.02);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : AUDIO_DEFAULTS.masterVolume, now, 0.02);
     }
   }
 
@@ -65,7 +71,7 @@ class AudioEngine {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
 
     const nowMs = performance.now();
-    if (nowMs - this.lastBounceTime < CONFIG.audio.minBounceIntervalMs) return;
+    if (nowMs - this.lastBounceTime < AUDIO_DEFAULTS.minBounceIntervalMs) return;
     this.lastBounceTime = nowMs;
 
     const now = this.ctx.currentTime;
@@ -80,7 +86,7 @@ class AudioEngine {
     }[wallSide] || 1.0;
 
     const baseFreq =
-      (CONFIG.audio.baseFrequency + normSpeed * (CONFIG.audio.maxFrequency - CONFIG.audio.baseFrequency)) *
+      (AUDIO_DEFAULTS.baseFrequency + normSpeed * (AUDIO_DEFAULTS.maxFrequency - AUDIO_DEFAULTS.baseFrequency)) *
       sideOffset *
       (0.985 + Math.random() * 0.03);
 

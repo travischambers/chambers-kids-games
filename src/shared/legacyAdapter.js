@@ -1,5 +1,27 @@
 import { createEffects, clearEffects, updateEffects } from './effects.js';
-import { computeBox } from './box.js';
+
+function computeBox(width, height) {
+  const paddingTop = 42;
+  const paddingRight = 24;
+  const paddingBottom = 24;
+  const paddingLeft = 24;
+  const x = paddingLeft;
+  const y = paddingTop;
+  const boxW = Math.max(160, width - paddingLeft - paddingRight);
+  const boxH = Math.max(140, height - paddingTop - paddingBottom);
+  return {
+    x,
+    y,
+    width: boxW,
+    height: boxH,
+    left: x,
+    right: x + boxW,
+    top: y,
+    bottom: y + boxH,
+    cx: x + boxW * 0.5,
+    cy: y + boxH * 0.5,
+  };
+}
 
 const GAME_KEYS = new Set([
   'arrowup',

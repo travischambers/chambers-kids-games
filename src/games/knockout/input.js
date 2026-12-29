@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { CONFIG } from '../../shared/config.js';
+import { CONFIG } from './config.js';
 import { audio } from '../../shared/audio.js';
 import { spawnBurst } from '../../shared/effects.js';
 

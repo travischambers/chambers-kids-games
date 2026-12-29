@@ -1,7 +1,6 @@
 import Matter from 'matter-js';
-import { CONFIG } from '../../shared/config.js';
+import { CONFIG, computeBox } from './config.js';
 import { audio } from '../../shared/audio.js';
-import { computeBox } from '../../shared/box.js';
 import {
   createEffects,
   clearEffects,

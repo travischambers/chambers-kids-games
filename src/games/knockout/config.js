@@ -1,9 +1,8 @@
 /**
- * Central configuration for Chambers Physics Lab.
- * Keep frequently changed parameters here for fast live iteration.
+ * Configuration and arena geometry for the Knockout Game.
  */
 export const CONFIG = {
-  // Visual palette (science museum exhibit aesthetic)
+  // Visual palette
   colors: {
     bgOuter: '#060c18',
     bgCenter: '#0d1a33',
@@ -73,7 +72,7 @@ export const CONFIG = {
     paddingRight: 24,
     paddingBottom: 24,
     paddingLeft: 24,
-    wallThickness: 48, // Hidden physics wall thickness (prevents tunneling)
+    wallThickness: 48,
     gridMinorStep: 32,
     gridMajorEvery: 4,
     cornerLength: 16,
@@ -88,18 +87,18 @@ export const CONFIG = {
     positionIterations: 8,
     velocityIterations: 6,
     maintainSpeed: true,
-    minSpeed: 180, // px/s
-    maxSpeed: 1350, // px/s
-    wallSpeedupPerHit: 32, // px/s added each time the ball hits a wall
+    minSpeed: 180,
+    maxSpeed: 1350,
+    wallSpeedupPerHit: 32,
   },
 
-  // Initial red ball
+  // Initial ball tuning
   ball: {
-    baseRadius: 34, // Easily visible from several feet away
+    baseRadius: 34,
     minRadius: 22,
     maxRadius: 44,
-    initialSpeed: 410, // px/s — energetic but easy to follow
-    initialAngleDeg: 34, // Diagonal launch
+    initialSpeed: 410,
+    initialAngleDeg: 34,
     restitution: 1,
     friction: 0,
     frictionStatic: 0,
@@ -112,39 +111,39 @@ export const CONFIG = {
     enabled: true,
     maxPoints: 26,
     sampleDistance: 4,
-    fadeDuration: 0.45, // seconds
-  },
-
-  // Impact pulses
-  effects: {
-    maxPulses: 24,
-    pulseDuration: 0.42, // seconds
-    pulseMaxRadius: 72,
-    wallFlashDuration: 0.28, // seconds
-    wallFlashSpread: 90,
-  },
-
-  // Synthesized audio
-  audio: {
-    enabled: true,
-    masterVolume: 0.42,
-    minBounceIntervalMs: 35,
-    baseFrequency: 240,
-    maxFrequency: 460,
+    fadeDuration: 0.45,
   },
 
   // Drag & throw interaction
   input: {
-    grabPadding: 18, // Extra hit margin for comfortable touch/mouse grabbing
+    grabPadding: 18,
     velocitySampleCount: 6,
     velocitySampleMaxAgeMs: 110,
     throwMultiplier: 1.0,
     minThrowSpeed: 90,
   },
 
-  // Safety limits to keep 60 FPS smooth
   limits: {
     maxEntities: 300,
-    maxParticles: 400,
   },
 };
+
+export function computeBox(width, height) {
+  const { paddingTop, paddingRight, paddingBottom, paddingLeft } = CONFIG.box;
+  const x = paddingLeft;
+  const y = paddingTop;
+  const boxW = Math.max(160, width - paddingLeft - paddingRight);
+  const boxH = Math.max(140, height - paddingTop - paddingBottom);
+  return {
+    x,
+    y,
+    width: boxW,
+    height: boxH,
+    left: x,
+    right: x + boxW,
+    top: y,
+    bottom: y + boxH,
+    cx: x + boxW * 0.5,
+    cy: y + boxH * 0.5,
+  };
+}

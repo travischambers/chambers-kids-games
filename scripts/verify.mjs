@@ -4,7 +4,8 @@ import { execFileSync, execSync } from 'node:child_process';
 import postcss from 'postcss';
 
 const ROOT = process.cwd();
-const GAMES_DIR = path.join(ROOT, 'src', 'games');
+const SRC_DIR = path.join(ROOT, 'src');
+const GAMES_DIR = path.join(SRC_DIR, 'games');
 const TESTS_ONLY = process.argv.includes('--tests-only');
 
 const errors = [];
@@ -148,18 +149,18 @@ function checkGames() {
   console.log(`Checked ${gameFolders.length} games in src/games/ (${gameFolders.join(', ')})`);
 }
 
-function runGameTests() {
-  if (!fs.existsSync(GAMES_DIR)) return;
-  const testFiles = walkFiles(GAMES_DIR)
+function runUnitTests() {
+  if (!fs.existsSync(SRC_DIR)) return;
+  const testFiles = walkFiles(SRC_DIR)
     .filter((f) => /\.test\.(js|mjs)$/.test(f))
     .sort();
 
   if (testFiles.length === 0) {
-    console.log('No game unit tests found.');
+    console.log('No unit tests found.');
     return;
   }
 
-  console.log(`Running ${testFiles.length} game test suite(s)...`);
+  console.log(`Running ${testFiles.length} unit test suite(s)...`);
   for (const testFile of testFiles) {
     const rel = path.relative(ROOT, testFile);
     try {
@@ -180,11 +181,11 @@ function checkBuild() {
 }
 
 if (TESTS_ONLY) {
-  runGameTests();
+  runUnitTests();
 } else {
   checkGames();
   if (errors.length === 0) {
-    runGameTests();
+    runUnitTests();
   }
   if (errors.length === 0) {
     checkBuild();
