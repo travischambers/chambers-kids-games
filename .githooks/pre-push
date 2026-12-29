@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+
+echo "Running Arcade verification before push..."
+npm run verify
