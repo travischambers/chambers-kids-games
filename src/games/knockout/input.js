@@ -4,7 +4,8 @@ import { audio } from '../../shared/audio.js';
 import { spawnBurst } from '../../shared/effects.js';
 
 /**
- * Mouse, touch, and trackpad drag-and-throw interaction using Pointer Events.
+ * Keyboard, mouse, and touch input for both Arena Mode (skill-based Parry & Dash)
+ * and Classic Sandbox Mode (grab/throw balls, drag nameplates, shockwave).
  */
 export function setupInput(canvas, state, signal) {
   let activePointerId = null;
@@ -16,10 +17,55 @@ export function setupInput(canvas, state, signal) {
   const samples = [];
   const keys = new Set();
 
+  function hitRect(rect, x, y) {
+    return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
+
   function onKeyDown(event) {
     const k = event.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+      event.preventDefault();
+    }
+
+    const wasDown = keys.has(k);
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
       keys.add(k);
+    }
+
+    if (wasDown) return;
+
+    // Fighter select hotkeys 1-5 or Enter
+    if (state.phase === 'select') {
+      const idx = Number(k) - 1;
+      if (idx >= 0 && idx < CONFIG.nameplates.length) {
+        audio.unlock();
+        state.actions.startMatch(CONFIG.nameplates[idx].id);
+        return;
+      }
+      if (k === 'enter') {
+        audio.unlock();
+        state.actions.startMatch(state.controlledId);
+        return;
+      }
+      return;
+    }
+
+    // Finish screen quick rematch
+    if (state.phase === 'finished') {
+      if (k === 'enter') {
+        audio.unlock();
+        state.actions.startMatch(state.controlledId);
+      }
+      return;
+    }
+
+    // Arena skill hotkeys (avoid Space since Arcade shell binds Space to Pause)
+    if (state.playMode === 'arena' && state.phase === 'playing') {
+      if (k === 'e' || k === 'f') {
+        state.actions.triggerParry();
+      } else if (k === 'shift') {
+        state.actions.triggerDash();
+      }
     }
   }
 
@@ -56,7 +102,6 @@ export function setupInput(canvas, state, signal) {
     const blastRadius = 210;
     const tickScale = CONFIG.physics.fixedDt / 1000;
 
-    // Visual expanding shockwave rings + subtle sparkle
     state.effects.pulses.push({
       x,
       y,
@@ -78,7 +123,6 @@ export function setupInput(canvas, state, signal) {
     spawnBurst(state.effects, x, y, '#7dd3fc', 10);
     audio.playShockwave();
 
-    // Push every nearby ball radially outward away from the tap!
     for (let i = 0; i < state.entities.length; i++) {
       const entity = state.entities[i];
       if (entity.type !== 'ball' || entity.isGrabbed) continue;
@@ -96,7 +140,6 @@ export function setupInput(canvas, state, signal) {
         Math.min(CONFIG.physics.maxSpeed, (entity.targetSpeed || CONFIG.ball.initialSpeed) + 120 * falloff)
       );
 
-      // Blend outward blast direction strongly so players can aim deflections cleanly
       const curVx = entity.body.velocity.x / tickScale;
       const curVy = entity.body.velocity.y / tickScale;
       const kick = 520 * (0.45 + 0.55 * falloff);
@@ -155,49 +198,103 @@ export function setupInput(canvas, state, signal) {
     const now = performance.now();
     const maxAge = CONFIG.input.velocitySampleMaxAgeMs;
     const recent = samples.filter((s) => now - s.t <= maxAge);
-    if (recent.length < 2) {
-      return { vx: 0, vy: 0, speed: 0 };
-    }
+    if (recent.length < 2) return { vx: 0, vy: 0, speed: 0 };
     const first = recent[0];
     const last = recent[recent.length - 1];
     const dtSec = (last.t - first.t) / 1000;
-    if (dtSec < 0.006) {
-      return { vx: 0, vy: 0, speed: 0 };
-    }
+    if (dtSec < 0.006) return { vx: 0, vy: 0, speed: 0 };
     const vx = ((last.x - first.x) / dtSec) * CONFIG.input.throwMultiplier;
     const vy = ((last.y - first.y) / dtSec) * CONFIG.input.throwMultiplier;
     return { vx, vy, speed: Math.hypot(vx, vy) };
   }
 
-  function onPointerDown(event) {
-    if (state.mode === 'basketball' || state.mode === 'race' || state.mode === 'football' || state.mode === 'castle' || state.mode === 'builder' || state.mode === 'lions' || state.mode === 'lego') return;
-    // Unlock synthesized Web Audio on the very first user gesture
-    audio.unlock();
+  function onContextMenu(event) {
+    if (state.playMode === 'arena' && state.phase === 'playing') {
+      event.preventDefault();
+    }
+  }
 
-    if (activePointerId !== null) return;
+  function onPointerDown(event) {
+    audio.unlock();
     const pt = getPointerPos(event);
 
-    // 1. Grab any ball to throw it
+    // Top-center Mode toggle pill works in all phases
+    if (hitRect(state.ui.modeBtn, pt.x, pt.y)) {
+      event.preventDefault();
+      state.actions.togglePlayMode();
+      return;
+    }
+
+    // Fighter Select screen
+    if (state.phase === 'select') {
+      for (const card of state.ui.selectCards || []) {
+        if (hitRect(card.rect, pt.x, pt.y)) {
+          event.preventDefault();
+          state.actions.startMatch(card.id);
+          return;
+        }
+      }
+      return;
+    }
+
+    // Finish overlay buttons
+    if (state.phase === 'finished') {
+      if (hitRect(state.ui.rematchBtn, pt.x, pt.y)) {
+        event.preventDefault();
+        state.actions.startMatch(state.controlledId);
+        return;
+      }
+      if (hitRect(state.ui.fighterBtn, pt.x, pt.y)) {
+        event.preventDefault();
+        state.actions.showFighterSelect();
+        return;
+      }
+      return;
+    }
+
+    // ARENA MODE controls
+    if (state.playMode === 'arena') {
+      if (event.button === 2) {
+        event.preventDefault();
+        state.actions.triggerDash(pt);
+        return;
+      }
+      // Allow dragging YOUR OWN nameplate on touch/mouse
+      const np = findNameplateAt(pt.x, pt.y);
+      if (np && np.id === state.controlledId) {
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        grabbedNameplate = np;
+        grabOffsetX = np.rect.x - pt.x;
+        grabOffsetY = np.rect.y - pt.y;
+        canvas.classList.add('is-dragging');
+        canvas.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      // Clicking/tapping anywhere else triggers Parry!
+      state.actions.triggerParry();
+      return;
+    }
+
+    // CLASSIC SANDBOX MODE controls
+    if (activePointerId !== null) return;
+
     const entity = findEntityAt(pt.x, pt.y);
     if (entity) {
       event.preventDefault();
       activePointerId = event.pointerId;
       grabbedEntity = entity;
       grabbedEntity.isGrabbed = true;
-
       grabOffsetX = entity.body.position.x - pt.x;
       grabOffsetY = entity.body.position.y - pt.y;
-
       Matter.Body.setVelocity(entity.body, { x: 0, y: 0 });
       samples.length = 0;
       recordSample(entity.body.position.x, entity.body.position.y, performance.now());
-
       canvas.classList.add('is-dragging');
       canvas.setPointerCapture?.(event.pointerId);
       return;
     }
 
-    // 2. Grab any player's name box to steer & bonk rivals!
     const np = findNameplateAt(pt.x, pt.y);
     if (np) {
       event.preventDefault();
@@ -211,7 +308,6 @@ export function setupInput(canvas, state, signal) {
       return;
     }
 
-    // 3. Click/tap open space for a deflecting shockwave
     triggerShockwave(pt.x, pt.y);
   }
 
@@ -240,8 +336,15 @@ export function setupInput(canvas, state, signal) {
       return;
     }
 
-    // Subtle grab cursor on hover over balls or name boxes
-    const hovered = findEntityAt(pt.x, pt.y) || findNameplateAt(pt.x, pt.y);
+    const overUi =
+      hitRect(state.ui.modeBtn, pt.x, pt.y) ||
+      hitRect(state.ui.rematchBtn, pt.x, pt.y) ||
+      hitRect(state.ui.fighterBtn, pt.x, pt.y) ||
+      (state.phase === 'select' && (state.ui.selectCards || []).some((c) => hitRect(c.rect, pt.x, pt.y)));
+
+    const hovered =
+      overUi ||
+      (state.playMode === 'sandbox' && (findEntityAt(pt.x, pt.y) || findNameplateAt(pt.x, pt.y)));
     canvas.classList.toggle('is-hovering', Boolean(hovered));
   }
 
@@ -262,7 +365,6 @@ export function setupInput(canvas, state, signal) {
     let vy = throwVel.vy;
     let speed = throwVel.speed;
 
-    // If simply clicked/dropped without throwing motion, gently resume diagonal motion
     if (speed < CONFIG.input.minThrowSpeed) {
       const fallbackSpeed = entity.targetSpeed || CONFIG.ball.initialSpeed;
       const angle = (Math.random() * 2 - 1) * Math.PI;
@@ -270,7 +372,6 @@ export function setupInput(canvas, state, signal) {
       vy = Math.sin(angle) * fallbackSpeed;
       speed = fallbackSpeed;
     } else {
-      // Clamp to comfortable range and adopt as the ball's new persistent speed
       speed = Math.max(CONFIG.physics.minSpeed, Math.min(CONFIG.physics.maxSpeed, speed));
       const scale = speed / throwVel.speed;
       vx *= scale;
@@ -290,11 +391,12 @@ export function setupInput(canvas, state, signal) {
     canvas.classList.remove('is-dragging');
   }
 
-  canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerup', releaseGrab);
-  canvas.addEventListener('pointercancel', releaseGrab);
-  canvas.addEventListener('lostpointercapture', releaseGrab);
+  canvas.addEventListener('pointerdown', onPointerDown, opts);
+  canvas.addEventListener('pointermove', onPointerMove, opts);
+  canvas.addEventListener('pointerup', releaseGrab, opts);
+  canvas.addEventListener('pointercancel', releaseGrab, opts);
+  canvas.addEventListener('lostpointercapture', releaseGrab, opts);
+  canvas.addEventListener('contextmenu', onContextMenu, opts);
 
   return {
     destroy() {
@@ -303,6 +405,7 @@ export function setupInput(canvas, state, signal) {
       canvas.removeEventListener('pointerup', releaseGrab);
       canvas.removeEventListener('pointercancel', releaseGrab);
       canvas.removeEventListener('lostpointercapture', releaseGrab);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     },

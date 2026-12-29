@@ -44,30 +44,39 @@ export function renderScene(ctx, width, height, state, nowSec) {
     drawTrail(ctx, entities[i], nowSec);
   }
 
-  // 4. Impact pulse rings, particle bursts, and explosion pop texts
+  // 4. Impact pulse rings, particle bursts, and Arena Power Orbs
   drawPulses(ctx, effects);
   drawParticles(ctx, effects);
+  drawOrbs(ctx, state.orbs, nowSec);
 
   // 5. Player nameplates scattered inside the grid
-  drawNameplates(ctx, state.box, state.nameplates, state.winner, state.controlledId, nowSec);
+  drawNameplates(ctx, state.box, state.nameplates, state.winner, state.controlledId, nowSec, state.playMode);
 
-  // 6. Entities (pink ball + any future entities)
+  // 6. Entities (balls)
   for (let i = 0; i < entities.length; i++) {
     drawEntity(ctx, entities[i]);
   }
 
-  // 6b. Giant comic pop texts on explosion
+  // 6b. Giant comic pop texts on explosion / parry
   drawPopTexts(ctx, effects);
-
-  // 7. Subtle winner banner when only one name remains
-  if (state.winner) {
-    drawWinnerBanner(ctx, state.box, state.winner, nowSec);
-  }
 
   ctx.restore();
 
-  // 6. Softly illuminated four walls & corner precision marks
-  drawWalls(ctx, box, effects);
+  // 7. Softly illuminated four walls & corner precision marks (red pulse in Sudden Death)
+  drawWalls(ctx, box, effects, state.arenaPhase === 3, nowSec);
+
+  // 8. Top HUD pill, Phase Banner, and Overlays
+  drawHudAndBanners(ctx, width, height, state, nowSec);
+
+  if (state.phase === 'select') {
+    drawFighterSelect(ctx, width, height, state, nowSec);
+  } else if (state.phase === 'finished' && state.winner) {
+    drawFinishOverlay(ctx, width, height, state, nowSec);
+  } else {
+    state.ui.selectCards = [];
+    state.ui.rematchBtn = null;
+    state.ui.fighterBtn = null;
+  }
 
   ctx.restore();
 }
@@ -191,7 +200,58 @@ function drawPopTexts(ctx, effects) {
   }
 }
 
-function drawNameplates(ctx, box, nameplates, winner, controlledId, nowSec) {
+function drawOrbs(ctx, orbs, nowSec) {
+  if (!orbs || orbs.length === 0) return;
+  for (let i = 0; i < orbs.length; i++) {
+    const orb = orbs[i];
+    ctx.save();
+    ctx.translate(orb.x, orb.y);
+    if (!orb.ready) {
+      // Telegraphed warning ring before spawning
+      const t = Math.min(1, orb.age / 1.2);
+      const pulse = 0.5 + 0.5 * Math.sin(nowSec * 16);
+      ctx.strokeStyle = orb.color;
+      ctx.globalAlpha = 0.35 + pulse * 0.45;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r * (1.8 - t * 0.7), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r * 0.75, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t);
+      ctx.stroke();
+    } else {
+      const bob = Math.sin(nowSec * 5 + i * 2) * 3;
+      ctx.translate(0, bob);
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, orb.r * 2.1);
+      glow.addColorStop(0, orb.color);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = orb.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '18px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(orb.icon, 0, 1);
+    }
+    ctx.restore();
+  }
+}
+
+function drawNameplates(ctx, box, nameplates, winner, controlledId, nowSec, playMode) {
   if (!nameplates || nameplates.length === 0) return;
 
   ctx.save();
@@ -201,6 +261,19 @@ function drawNameplates(ctx, box, nameplates, winner, controlledId, nowSec) {
   for (let i = 0; i < nameplates.length; i++) {
     const np = nameplates[i];
     if (np.out) continue; // Blown up!
+
+    // Dash afterimages
+    if (np.dashTrails && np.dashTrails.length > 0) {
+      for (const tr of np.dashTrails) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, tr.life * 2.0);
+        ctx.fillStyle = np.color;
+        ctx.beginPath();
+        ctx.roundRect(tr.x, tr.y, tr.w, tr.h, 12);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     const isWinner = winner && winner.id === np.id;
     const r = np.rect;
@@ -255,14 +328,35 @@ function drawNameplates(ctx, box, nameplates, winner, controlledId, nowSec) {
     }
 
     if (np.id === controlledId && !isWinner) {
-      // Crisp subtle outer ring showing which name box you're controlling
+      // Crisp outer ring showing controlled fighter + parry/dash readiness in Arena mode
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = np.dashInvuln > 0 ? '#38bdf8' : 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = np.dashInvuln > 0 ? 3.5 : 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.roundRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 15);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (playMode === 'arena') {
+        const parryReady = (np.parryCooldown || 0) <= 0;
+        const dashReady = (np.dashCooldown || 0) <= 0;
+        const pillW = 108;
+        const pillH = 18;
+        const px = r.x + (r.w - pillW) * 0.5;
+        const py = r.y - 44;
+        ctx.fillStyle = 'rgba(6, 12, 24, 0.8)';
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, pillH, 9);
+        ctx.fill();
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = parryReady ? '#7dd3fc' : 'rgba(148, 163, 184, 0.5)';
+        ctx.fillText(parryReady ? '⚡PARRY' : '· · ·', px + pillW * 0.27, py + pillH * 0.5 + 0.5);
+        ctx.fillStyle = dashReady ? '#fde047' : 'rgba(148, 163, 184, 0.5)';
+        ctx.fillText(dashReady ? '💨DASH' : '· · ·', px + pillW * 0.74, py + pillH * 0.5 + 0.5);
+      }
       ctx.restore();
     }
 
@@ -534,14 +628,15 @@ function drawEntity(ctx, entity) {
   ctx.restore();
 }
 
-function drawWalls(ctx, box, effects) {
+function drawWalls(ctx, box, effects, isSuddenDeath = false, nowSec = 0) {
   ctx.save();
 
-  // Soft outer glow around the 4 solid walls
-  ctx.shadowColor = CONFIG.colors.wallGlow;
-  ctx.shadowBlur = 16;
-  ctx.strokeStyle = CONFIG.colors.wallCore;
-  ctx.lineWidth = 2;
+  // Soft outer glow around the 4 solid walls (pulses red in Sudden Death)
+  const sdPulse = isSuddenDeath ? 0.55 + 0.45 * Math.sin(nowSec * 9) : 0;
+  ctx.shadowColor = isSuddenDeath ? `rgba(248, 113, 113, ${(0.5 + sdPulse * 0.45).toFixed(2)})` : CONFIG.colors.wallGlow;
+  ctx.shadowBlur = isSuddenDeath ? 22 : 16;
+  ctx.strokeStyle = isSuddenDeath ? `rgba(252, 165, 165, ${(0.72 + sdPulse * 0.28).toFixed(2)})` : CONFIG.colors.wallCore;
+  ctx.lineWidth = isSuddenDeath ? 3 : 2;
   ctx.strokeRect(box.x, box.y, box.width, box.height);
 
   // Sharp inner highlight edge without shadow
@@ -616,6 +711,275 @@ function drawWalls(ctx, box, effects) {
   ctx.lineTo(box.left, box.bottom);
   ctx.lineTo(box.left, box.bottom - c);
   ctx.stroke();
+
+  ctx.restore();
+}
+
+
+const MOVE_DESC = {
+  zigzag: 'Zigzag Jukes',
+  curve: 'Swirl Curves',
+  hop: 'Sparkle Hops',
+  wave: 'Sine Waves',
+  turbo: 'Turbo Bursts',
+};
+
+function drawHudAndBanners(ctx, width, height, state, nowSec) {
+  ctx.save();
+  // Top-center clickable Mode / Score pill
+  const modeLabel = state.playMode === 'arena' ? `ARENA • PHASE ${state.arenaPhase} • ★ ${state.score}` : 'CLASSIC SANDBOX';
+  const switchLabel = state.playMode === 'arena' ? '[Sandbox]' : '[Arena]';
+  const text = `${modeLabel}   ${switchLabel}`;
+  ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+  const bw = Math.min(width - 220, Math.max(210, ctx.measureText(text).width + 28));
+  const bx = (width - bw) * 0.5;
+  const by = 8;
+  const bh = 28;
+  state.ui.modeBtn = { x: bx, y: by, w: bw, h: bh };
+
+  ctx.fillStyle = 'rgba(11, 22, 44, 0.88)';
+  ctx.strokeStyle = state.arenaPhase === 3 && state.playMode === 'arena' ? '#f87171' : '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, width * 0.5, by + bh * 0.5 + 0.5);
+
+  // Phase transition announcement banner
+  if (state.phaseBannerTimer > 0 && state.phase === 'playing') {
+    const alpha = Math.min(1, state.phaseBannerTimer * 1.4);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '900 18px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(6, 12, 24, 0.92)';
+    ctx.strokeText(state.phaseBanner, width * 0.5, state.box.top + 30);
+    ctx.fillStyle = state.arenaPhase === 3 ? '#fca5a5' : '#fde047';
+    ctx.fillText(state.phaseBanner, width * 0.5, state.box.top + 30);
+    ctx.restore();
+  }
+
+  // Subtle controls hint during first 7 seconds of Arena mode
+  if (state.playMode === 'arena' && state.phase === 'playing' && state.simTimeSec < 7.5) {
+    const fade = state.simTimeSec > 5.5 ? Math.max(0, (7.5 - state.simTimeSec) / 2) : 1;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.9;
+    const hint = 'Move: WASD / Arrows (or Drag)  •  Parry: Click / E  •  Dash: Shift / Right-Click';
+    ctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    const hw = Math.min(width - 40, ctx.measureText(hint).width + 24);
+    ctx.fillStyle = 'rgba(11, 22, 44, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect((width - hw) * 0.5, height - 48, hw, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText(hint, width * 0.5, height - 35);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawFighterSelect(ctx, width, height, state, nowSec) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 12, 24, 0.78)';
+  ctx.fillRect(0, 0, width, height);
+
+  const panelW = Math.min(680, width - 32);
+  const panelH = Math.min(340, height - 96);
+  const px = (width - panelW) * 0.5;
+  const py = (height - panelH) * 0.5;
+
+  ctx.fillStyle = 'rgba(13, 26, 51, 0.96)';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(px, py, panelW, panelH, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '900 28px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('⚡ PICK YOUR FIGHTER ⚡', width * 0.5, py + 42);
+
+  ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Parry enemy balls right before impact to fire a supercharged counter-shot!', width * 0.5, py + 72);
+
+  const fighters = CONFIG.nameplates;
+  const gap = 12;
+  const cardW = Math.min(116, (panelW - 44 - gap * (fighters.length - 1)) / fighters.length);
+  const cardH = 148;
+  const totalW = fighters.length * cardW + (fighters.length - 1) * gap;
+  const startX = (width - totalW) * 0.5;
+  const cardY = py + 102;
+
+  state.ui.selectCards = [];
+
+  for (let i = 0; i < fighters.length; i++) {
+    const f = fighters[i];
+    const cx = startX + i * (cardW + gap);
+    const rect = { x: cx, y: cardY, w: cardW, h: cardH };
+    state.ui.selectCards.push({ id: f.id, rect });
+
+    const isSelected = state.controlledId === f.id;
+    const wins = state.records.wins[f.id] || 0;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeStyle = f.color;
+    ctx.lineWidth = isSelected ? 3.5 : 2;
+    ctx.shadowColor = f.color;
+    ctx.shadowBlur = isSelected ? 16 : 6;
+    ctx.beginPath();
+    ctx.roundRect(cx, cardY, cardW, cardH, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Mini ball preview
+    const br = 22;
+    const bcy = cardY + 42;
+    const grad = ctx.createRadialGradient(cx + cardW * 0.5 - 6, bcy - 6, 3, cx + cardW * 0.5, bcy, br);
+    grad.addColorStop(0, f.ball.highlight);
+    grad.addColorStop(0.45, f.color);
+    grad.addColorStop(1, f.ball.shadow);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx + cardW * 0.5, bcy, br, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(f.ball.label, cx + cardW * 0.5, bcy + 1);
+
+    // Name
+    ctx.font = '800 16px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(f.name, cx + cardW * 0.5, cardY + 84);
+
+    // Signature move
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.fillStyle = f.color;
+    ctx.fillText(MOVE_DESC[f.ball.move] || '', cx + cardW * 0.5, cardY + 104);
+
+    // Family Crowns
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(`👑 ${wins}`, cx + cardW * 0.5, cardY + 128);
+    ctx.restore();
+  }
+
+  // Footer Best Score & hotkey hint
+  ctx.font = '600 13px system-ui, sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  const bestStr = state.records.bestScore > 0 ? `Best Arena Score: ★ ${state.records.bestScore}   •   ` : '';
+  ctx.fillText(`${bestStr}Click a fighter or press 1–5 to battle!`, width * 0.5, py + panelH - 28);
+
+  ctx.restore();
+}
+
+function drawFinishOverlay(ctx, width, height, state, nowSec) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 12, 24, 0.76)';
+  ctx.fillRect(0, 0, width, height);
+
+  const cardW = Math.min(480, width - 36);
+  const cardH = state.playMode === 'arena' ? 320 : 210;
+  const cx = (width - cardW) * 0.5;
+  const cy = (height - cardH) * 0.5;
+
+  ctx.fillStyle = 'rgba(13, 26, 51, 0.96)';
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.roundRect(cx, cy, cardW, cardH, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const isPlayerWin = state.winner.id === state.controlledId;
+  const title =
+    state.playMode === 'arena' && isPlayerWin
+      ? `👑 ${state.winner.name.toUpperCase()} WINS! 👑`
+      : `${state.winner.name.toUpperCase()} WINS THE ARENA!`;
+
+  ctx.font = '900 26px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+  ctx.fillStyle = '#fde047';
+  ctx.fillText(title, width * 0.5, cy + 40);
+
+  if (state.playMode === 'arena') {
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.fillStyle = state.isNewBest ? '#4ade80' : '#f8fafc';
+    const scoreLine = state.isNewBest
+      ? `Arena Score: ★ ${state.score}  •  NEW BEST!`
+      : `Arena Score: ★ ${state.score}  •  Best: ★ ${state.records.bestScore}`;
+    ctx.fillText(scoreLine, width * 0.5, cy + 80);
+
+    ctx.font = '600 14px system-ui, sans-serif';
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText(
+      `Parries: ${state.parries}   •   KOs: ${state.kos}   •   Orbs: ${state.orbsCollected}`,
+      width * 0.5,
+      cy + 112
+    );
+
+    // Family Crown Standings bar
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('FAMILY CROWN STANDINGS', width * 0.5, cy + 148);
+
+    const standings = CONFIG.nameplates
+      .map((f) => ({ name: f.name, color: f.color, wins: state.records.wins[f.id] || 0 }))
+      .sort((a, b) => b.wins - a.wins);
+
+    const colW = (cardW - 36) / standings.length;
+    for (let i = 0; i < standings.length; i++) {
+      const s = standings[i];
+      const sx = cx + 18 + colW * (i + 0.5);
+      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.fillStyle = s.color;
+      ctx.fillText(s.name, sx, cy + 174);
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`👑 ${s.wins}`, sx, cy + 196);
+    }
+  } else {
+    ctx.font = '600 15px system-ui, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('Classic Sandbox Round Complete!', width * 0.5, cy + 92);
+  }
+
+  // Action buttons
+  const btnW = 175;
+  const btnH = 42;
+  const btnY = cy + cardH - 60;
+  state.ui.rematchBtn = { x: width * 0.5 - btnW - 8, y: btnY, w: btnW, h: btnH };
+  state.ui.fighterBtn = { x: width * 0.5 + 8, y: btnY, w: btnW, h: btnH };
+
+  ctx.fillStyle = '#22c55e';
+  ctx.beginPath();
+  ctx.roundRect(state.ui.rematchBtn.x, state.ui.rematchBtn.y, btnW, btnH, 12);
+  ctx.fill();
+  ctx.fillStyle = '#052e16';
+  ctx.font = '900 15px system-ui, sans-serif';
+  ctx.fillText('REMATCH (ENTER)', state.ui.rematchBtn.x + btnW * 0.5, btnY + btnH * 0.5);
+
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.roundRect(state.ui.fighterBtn.x, state.ui.fighterBtn.y, btnW, btnH, 12);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('SWITCH FIGHTER', state.ui.fighterBtn.x + btnW * 0.5, btnY + btnH * 0.5);
 
   ctx.restore();
 }
